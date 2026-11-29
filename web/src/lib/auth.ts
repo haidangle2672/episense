@@ -29,7 +29,7 @@ let inflight: Promise<void> | null = null;
 export function refresh(): Promise<void> {
     inflight ??= (async () => {
         try {
-            const r = await fetch('/api/v1/auth/me', { credentials: 'same-origin', cache: 'no-store' });
+            const r = await fetch('/api/v1/auth/me', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(8000) });
             if (r.ok) set({ status: 'authenticated', user: await r.json() });
             else if (r.status === 401) set({ status: 'anonymous' });
             else set({ status: 'error' });
@@ -44,7 +44,7 @@ export function refresh(): Promise<void> {
 
 /** fetch dùng cho mọi lời gọi API: gặp 401 thì đánh dấu phiên đã hết. */
 export async function api(path: string, init: RequestInit = {}): Promise<Response> {
-    const r = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...init });
+    const r = await fetch(path, { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(15000), ...init });
     if (r.status === 401) set({ status: 'anonymous' });
     return r;
 }

@@ -116,7 +116,7 @@ async def stream(request: Request):
                 except asyncio.TimeoutError:
                     if q not in hub.clients:     # đã bị loại vì quá chậm
                         break
-                    yield ": ping\n\n"           # heartbeat giữ kết nối qua proxy
+                    yield "event: ping\ndata: {}\n\n"   # heartbeat: là sự kiện thật để trình duyệt thấy
         finally:
             hub.unsubscribe(q)                   # luôn dọn khi client ngắt
 

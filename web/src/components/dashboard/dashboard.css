@@ -383,3 +383,16 @@
 .empty {
     color: var(--muted);
 }
+
+.live[data-live='offline']::before {
+    background: var(--eosin);
+}
+
+.banner {
+    margin: 0;
+    padding: 0.6rem 1rem;
+    max-width: none;
+    border-left: 3px solid var(--amber);
+    background: var(--specimen);
+    color: var(--amber-ink);
+}

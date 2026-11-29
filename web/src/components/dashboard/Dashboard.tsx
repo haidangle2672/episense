@@ -1,24 +1,33 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import './dashboard.css';
 import { fetchAlerts, fetchDevices, fetchLatest, fetchSeries, type AlertEvent, type Device, type Point, type Reading } from '../../lib/data';
 import { RANGES } from '../../lib/config';
 import { buildEpisodes } from '../../lib/episodes';
-import { useLiveStream } from '../../lib/hooks';
+import { useLiveStream, type LiveState } from '../../lib/hooks';
 import Readout from './Readout';
 import EpiChart from './EpiChart';
 import EpisodeList from './EpisodeList';
+
+const LIVE_LABEL: Record<LiveState, string> = {
+    live: 'Trực tiếp',
+    connecting: 'Đang kết nối…',
+    down: 'Mất kết nối máy chủ, đang thử lại',
+    offline: 'Không có kết nối mạng',
+};
 
 export default function Dashboard() {
     const [devices, setDevices] = useState<Device[] | null>(null);
     const [selected, setSelected] = useState<string | null>(null);
     const [rangeId, setRangeId] = useState<string>('6h');
     const [latest, setLatest] = useState<Record<string, Reading>>({});
-    const [series, setSeries] = useState<Point[] | null>(null);
+    const [seriesBox, setSeriesBox] = useState<{ key: string; points: Point[] } | null>(null);
     const [alerts, setAlerts] = useState<AlertEvent[]>([]);
     const [flash, setFlash] = useState<number | null>(null);
     const [loadError, setLoadError] = useState(false);
+    const [tick, setTick] = useState(0); // tăng lên để tải lại toàn bộ sau khi có kết nối trở lại
 
     const range = RANGES.find((r) => r.id === rangeId) ?? RANGES[1];
+    const seriesKey = `${selected}:${rangeId}`;
 
     // 1) Danh sách thiết bị và nhật ký cảnh báo
     useEffect(() => {
@@ -31,12 +40,12 @@ export default function Dashboard() {
                 setSelected((s) => s ?? d[0]?.device_id ?? null);
             })
             .catch(() => {
-                if (!cancelled) setLoadError(true);
+                if (!cancelled && tick === 0) setLoadError(true); // chỉ báo lỗi ở lần tải đầu
             });
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [tick]);
 
     // 2) Số đo mới nhất của thiết bị đang chọn (sau đó SSE sẽ cập nhật)
     useEffect(() => {
@@ -48,20 +57,21 @@ export default function Dashboard() {
         return () => {
             cancelled = true;
         };
-    }, [selected]);
+    }, [selected, tick]);
 
     // 3) Chuỗi thời gian cho biểu đồ, làm mới mỗi 30 giây
     useEffect(() => {
         if (!selected) return;
         let cancelled = false;
-        setSeries(null);
+        const key = `${selected}:${rangeId}`;
         const load = () =>
             fetchSeries(selected, range.hours, range.bucketS)
-                .then((p) => {
-                    if (!cancelled) setSeries(p);
+                .then((points) => {
+                    if (!cancelled) setSeriesBox({ key, points });
                 })
                 .catch(() => {
-                    if (!cancelled) setSeries((s) => s ?? []);
+                    // Lỗi: giữ số liệu cũ nếu đã có; chưa có gì thì hiện trạng thái rỗng thay vì chờ mãi
+                    if (!cancelled) setSeriesBox((b) => (b && b.key === key ? b : { key, points: [] }));
                 });
         void load();
         const id = setInterval(load, 30_000);
@@ -69,7 +79,7 @@ export default function Dashboard() {
             cancelled = true;
             clearInterval(id);
         };
-    }, [selected, range.hours, range.bucketS]);
+    }, [selected, rangeId, tick]);
 
     // 4) Sự kiện trực tiếp
     const live = useLiveStream((type, data) => {
@@ -85,9 +95,18 @@ export default function Dashboard() {
         }
     });
 
+    // 5) Vừa có kết nối trở lại sau khi mất: đã bỏ lỡ sự kiện, tải lại mọi thứ
+    const wasDown = useRef(false);
+    useEffect(() => {
+        if (live === 'live' && wasDown.current) setTick((t) => t + 1);
+        if (live === 'down' || live === 'offline') wasDown.current = true;
+        else if (live === 'live') wasDown.current = false;
+    }, [live]);
+
     const episodes = useMemo(() => (selected ? buildEpisodes(alerts, selected) : []), [alerts, selected]);
     const active = episodes.length > 0 && episodes[episodes.length - 1].end === null;
     const current = selected ? latest[selected] : undefined;
+    const series = seriesBox && seriesBox.key === seriesKey ? seriesBox.points : null;
 
     if (loadError) return <p role="alert">Không tải được danh sách thiết bị. Kiểm tra kết nối rồi tải lại trang.</p>;
     if (!devices) return <p>Đang tải dữ liệu…</p>;
@@ -106,10 +125,14 @@ export default function Dashboard() {
                         </button>
                     ))}
                 </div>
-                <p className="live" data-live={live}>
-                    {live === 'live' ? 'Trực tiếp' : live === 'connecting' ? 'Đang kết nối…' : 'Mất kết nối, đang thử lại'}
-                </p>
+                <p className="live" data-live={live}>{LIVE_LABEL[live]}</p>
             </div>
+
+            {(live === 'down' || live === 'offline') && (
+                <p className="banner" role="status">
+                    Số liệu có thể đã cũ. Trang sẽ tự cập nhật khi kết nối trở lại, bạn không cần tải lại.
+                </p>
+            )}
 
             <div className="field-layout">
                 <Readout reading={current} activeAlert={active} />
@@ -130,7 +153,7 @@ export default function Dashboard() {
                     ) : series.length === 0 ? (
                         <div className="chart-empty">Chưa có số đo trong {range.label} gần nhất. Hãy thử khoảng thời gian dài hơn.</div>
                     ) : (
-                        <EpiChart points={series} episodes={episodes} hours={range.hours} rangeKey={`${selected}:${rangeId}`} />
+                        <EpiChart points={series} episodes={episodes} hours={range.hours} rangeKey={seriesKey} />
                     )}
                 </section>
             </div>
