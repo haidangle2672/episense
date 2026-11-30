@@ -3,6 +3,11 @@ import Base from '../layouts/Base.astro';
 // Minh họa: một đường cong dịch tễ điển hình (nguồn phơi nhiễm đơn lẻ)
 const cases = [2, 3, 5, 8, 12, 18, 26, 36, 46, 54, 58, 56, 50, 42, 34, 26, 20, 14, 10, 7, 5, 3, 2, 1];
 const threshold = 30, S = 4, W = 20, BASE = 240;
+import { getCollection } from 'astro:content';
+import BulletinList from '../components/BulletinList.astro';
+const latest = (await getCollection('news', (p) => !p.data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .slice(0, 3);
 ---
 <Base title="Trang chủ">
   <section class="hero">
@@ -14,6 +19,7 @@ const threshold = 30, S = 4, W = 20, BASE = 240;
       </p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="/dashboard/">Mở dashboard</a>
+        <a class="btn" href="/gioi-thieu/">Tìm hiểu EpiSense</a>
       </div>
     </div>
     <figure class="epi">
@@ -28,6 +34,13 @@ const threshold = 30, S = 4, W = 20, BASE = 240;
       <figcaption>Minh họa: số ca tăng, đạt đỉnh rồi giảm. Vùng vượt ngưỡng là lúc cần phản ứng.</figcaption>
     </figure>
   </section>
+  {latest.length > 0 && (
+    <section>
+      <h2>Tin mới</h2>
+      <BulletinList posts={latest} />
+      <p><a href="/tin-tuc/">Xem tất cả tin tức</a></p>
+    </section>
+  )}
 </Base>
 
 <style>

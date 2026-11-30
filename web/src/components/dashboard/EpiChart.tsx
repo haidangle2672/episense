@@ -48,13 +48,21 @@ function EpiChart({ points, episodes, hours, rangeKey }: Props) {
             .filter((a) => a.x2 > a.x1);
     }, [points, episodes]);
 
+    // 6 mốc đều nhau thay cho tickCount (trục số không tôn trọng tickCount)
+    const ticks = useMemo(() => {
+        const min = points[0].t;
+        const max = points[points.length - 1].t;
+        return Array.from({ length: 6 }, (_, i) => Math.round(min + ((max - min) * i) / 5));
+    }, [points]);
+
     return (
         <div className="chart" role="img" aria-label="Biểu đồ nhiệt độ và độ ẩm theo thời gian, kèm vạch ngưỡng và các đợt cảnh báo">
             <ResponsiveContainer width="100%" height={340}>
                 <ComposedChart data={points} margin={{ top: 12, right: 8, bottom: 0, left: 0 }}>
                     <CartesianGrid stroke="var(--rule)" strokeDasharray="2 4" vertical={false} />
                     <XAxis
-                        dataKey="t" type="number" scale="time" domain={['dataMin', 'dataMax']} tickCount={6}
+                        dataKey="t" type="number" scale="time" domain={['dataMin', 'dataMax']} ticks={ticks}
+                        height={34} tickMargin={10}
                         tickFormatter={(v: number) => (hours > 24 ? formatDateTime(v) : formatClock(v))}
                         stroke="var(--muted)" tickLine={false}
                     />

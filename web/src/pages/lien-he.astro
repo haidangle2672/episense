@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../config/site';
+
+if (!SITE.contactEmail || SITE.contactEmail.includes('example.com')) {
+  throw new Error('Hãy điền email thật vào SITE.contactEmail trong web/src/config/site.ts trước khi build.');
+}
+const subject = encodeURIComponent('Liên hệ từ website EpiSense');
+---
+<Base title="Liên hệ" description="Gửi câu hỏi, báo lỗi hoặc đề nghị hợp tác với EpiSense">
+  <div class="measure">
+    <h1>Liên hệ</h1>
+    <p class="lead">Bạn có câu hỏi về EpiSense, muốn báo lỗi hoặc đề nghị hợp tác? Hãy gửi email và nêu rõ bạn cần gì.</p>
+    <p><a class="btn btn-primary" href={`mailto:${SITE.contactEmail}?subject=${subject}`}>Gửi email</a></p>
+    <p class="muted">Hoặc viết trực tiếp tới {SITE.contactEmail}.</p>
+
+    <h2>Nên viết gì trong email</h2>
+    <ul>
+      <li>Bạn quan tâm đến phần nào: số liệu, thiết bị, hay hợp tác.</li>
+      <li>Nếu cần quyền xem dashboard, hãy nói rõ lý do và cách liên lạc lại với bạn.</li>
+      <li>Nếu báo lỗi, ghi lại trang bạn đang xem và điều bạn thấy.</li>
+    </ul>
+  </div>
+</Base>

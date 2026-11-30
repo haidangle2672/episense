@@ -1,0 +1,29 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import '../../styles/prose.css';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('news', (p) => !p.data.draft);
+  return posts.map((post) => ({ params: { id: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const fmt = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long', timeZone: 'UTC' });
+---
+<Base title={post.data.title} description={post.data.description} type="article">
+  <article>
+    <header class="head">
+      <p><a href="/tin-tuc/">Tất cả tin tức</a></p>
+      <h1>{post.data.title}</h1>
+      <time class="muted" datetime={post.data.date.toISOString()}>{fmt.format(post.data.date)}</time>
+    </header>
+    <div class="prose"><Content /></div>
+  </article>
+</Base>
+
+<style>
+  .head { max-width: 40rem; margin-bottom: 2rem; }
+  .head p { margin: 0 0 1rem; }
+</style>

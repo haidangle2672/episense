@@ -123,13 +123,35 @@ a {
     position: sticky;
     top: 0;
     z-index: 10;
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-    padding: 0.8rem clamp(1rem, 4vw, 2.5rem);
     border-bottom: 1px solid var(--rule);
     background: color-mix(in srgb, var(--specimen) 82%, transparent);
     backdrop-filter: blur(8px);
+}
+
+.site-header-inner {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    max-width: 74rem;
+    margin: 0 auto;
+    padding: 0.8rem clamp(1rem, 4vw, 2.5rem);
+}
+
+@media (max-width: 44rem) {
+    .site-header-inner {
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+    }
+
+    .site-nav {
+        order: 3;
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .site-nav a {
+        white-space: nowrap;
+    }
 }
 
 .brand {
@@ -187,10 +209,33 @@ a {
 }
 
 .site-footer {
-    padding: 2rem;
+    margin-top: 3rem;
+    border-top: 1px solid var(--rule);
+}
+
+.site-footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    max-width: 74rem;
+    margin: 0 auto;
+    padding: 1.5rem clamp(1rem, 4vw, 2.5rem);
     color: var(--muted);
-    text-align: center;
     font-size: 0.9rem;
+}
+
+.site-footer-inner p {
+    margin: 0;
+}
+
+.site-footer nav {
+    display: flex;
+    gap: 1.25rem;
+}
+
+.site-footer a {
+    color: var(--ink-soft);
 }
 
 button,
@@ -263,6 +308,26 @@ form.login label {
 [role='alert'] {
     color: var(--eosin-ink);
     font-weight: 500;
+}
+
+.measure {
+    max-width: 44rem;
+}
+
+.lead {
+    font-size: 1.15rem;
+    color: var(--ink-soft);
+}
+
+.muted {
+    color: var(--muted);
+}
+
+.note {
+    margin: 1.25rem 0;
+    padding: 0.25rem 0 0.25rem 1rem;
+    border-left: 3px solid var(--eosin);
+    color: var(--ink-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {

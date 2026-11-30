@@ -5,18 +5,22 @@ import '@fontsource/be-vietnam-pro/500.css';
 import '@fontsource/be-vietnam-pro/600.css';
 import '../styles/theme.css';
 import AuthNav from '../components/AuthNav';
+import { SITE } from '../config/site';
 
-interface Props { title: string; description?: string; noindex?: boolean }
-const {
-  title,
-  description = 'EpiSense: giám sát nhiệt độ và độ ẩm theo thời gian thực, cảnh báo khi vượt ngưỡng',
-  noindex = false,
-} = Astro.props;
+interface Props { title: string; description?: string; noindex?: boolean; type?: 'website' | 'article' }
+const { title, description = SITE.tagline, noindex = false, type = 'website' } = Astro.props;
+
 const nav = [
   { href: '/', label: 'Trang chủ' },
+  { href: '/gioi-thieu/', label: 'Giới thiệu' },
+  { href: '/tin-tuc/', label: 'Tin tức' },
+  { href: '/lien-he/', label: 'Liên hệ' },
   { href: '/dashboard/', label: 'Dashboard' },
 ];
 const path = Astro.url.pathname;
+const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+const canonical = new URL(path, Astro.site ?? SITE.url).href;
+const fullTitle = title === 'Trang chủ' ? `${SITE.name}: ${SITE.tagline}` : `${title} | ${SITE.name}`;
 ---
 <!doctype html>
 <html lang="vi">
@@ -25,29 +29,47 @@ const path = Astro.url.pathname;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#eaf1f0" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0c1226" media="(prefers-color-scheme: dark)" />
-    <title>{title} | EpiSense</title>
+    <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content="vi_VN" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body>
     <a class="skip" href="#main">Bỏ qua phần điều hướng</a>
     <header class="site-header">
-      <a class="brand" href="/">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6" />
-          <path d="M4 15h4l2-7 3 9 2-6h5" fill="none" stroke="var(--eosin)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-        EpiSense
-      </a>
-      <nav class="site-nav" aria-label="Chính">
-        {nav.map((i) => (
-          <a href={i.href} aria-current={path === i.href ? 'page' : undefined}>{i.label}</a>
-        ))}
-      </nav>
-      <div class="auth-slot"><AuthNav client:load /></div>
+      <div class="site-header-inner">
+        <a class="brand" href="/">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6" />
+            <path d="M4 15h4l2-7 3 9 2-6h5" fill="none" stroke="var(--eosin)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          {SITE.name}
+        </a>
+        <nav class="site-nav" aria-label="Chính">
+          {nav.map((i) => (
+            <a href={i.href} aria-current={isCurrent(i.href) ? 'page' : undefined}>{i.label}</a>
+          ))}
+        </nav>
+        <div class="auth-slot"><AuthNav client:load /></div>
+      </div>
     </header>
     <main id="main" class="page"><slot /></main>
-    <footer class="site-footer">EpiSense, dự án giám sát môi trường bằng ESP32 và MQTT. © {new Date().getFullYear()}</footer>
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <p>{SITE.name}, dự án giám sát môi trường bằng ESP32 và MQTT. © {new Date().getFullYear()}</p>
+        <nav aria-label="Chân trang">
+          <a href="/gioi-thieu/">Giới thiệu</a>
+          <a href="/tin-tuc/">Tin tức</a>
+          <a href="/lien-he/">Liên hệ</a>
+        </nav>
+      </div>
+    </footer>
   </body>
 </html>

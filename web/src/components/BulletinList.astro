@@ -1,0 +1,28 @@
+---
+import type { CollectionEntry } from 'astro:content';
+interface Props { posts: CollectionEntry<'news'>[] }
+const { posts } = Astro.props;
+const fmt = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long', timeZone: 'UTC' });
+---
+<ul class="bulletin">
+  {posts.map((p) => (
+    <li>
+      <time datetime={p.data.date.toISOString()}>{fmt.format(p.data.date)}</time>
+      <div>
+        <h2><a href={`/tin-tuc/${p.id}/`}>{p.data.title}</a></h2>
+        <p>{p.data.description}</p>
+      </div>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .bulletin { list-style: none; max-width: 46rem; margin: 1.5rem 0 0; padding: 0; }
+  .bulletin li { display: grid; gap: 0.25rem 2rem; padding: 1.25rem 0; border-top: 1px solid var(--rule); }
+  @media (min-width: 40rem) { .bulletin li { grid-template-columns: 11rem minmax(0, 1fr); } }
+  .bulletin time { padding-top: 0.35rem; color: var(--muted); font-size: 0.95rem; }
+  .bulletin h2 { margin: 0 0 0.25rem; font-size: 1.4rem; }
+  .bulletin h2 a { color: var(--ink); text-decoration: none; background: linear-gradient(var(--eosin), var(--eosin)) 0 100% / 0 2px no-repeat; transition: background-size 0.3s var(--ease); }
+  .bulletin h2 a:hover, .bulletin h2 a:focus-visible { background-size: 100% 2px; }
+  .bulletin p { margin: 0; color: var(--ink-soft); }
+</style>

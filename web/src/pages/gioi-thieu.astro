@@ -1,0 +1,61 @@
+---
+import Base from '../layouts/Base.astro';
+const steps = [
+  { name: 'Đo', text: 'Mỗi thiết bị ESP32 đọc cảm biến DHT22 theo chu kỳ.' },
+  { name: 'Truyền', text: 'Số đo đi qua Internet bằng MQTT, được mã hóa bằng TLS.' },
+  { name: 'Lưu', text: 'Cơ sở dữ liệu chuỗi thời gian giữ dữ liệu thô trong 90 ngày.' },
+  { name: 'Phát hiện', text: 'Vượt ngưỡng liên tiếp vài lần đo thì mở một đợt cảnh báo; chỉ đóng khi nhiệt độ xuống dưới ngưỡng thấp hơn.' },
+  { name: 'Báo và hành động', text: 'Tin nhắn Telegram, bật quạt có xác nhận, và hiển thị trên dashboard.' },
+];
+---
+<Base title="Giới thiệu" description="EpiSense là hệ thống đo nhiệt độ và độ ẩm theo thời gian thực, cảnh báo khi vượt ngưỡng">
+  <div class="measure">
+    <h1>Giám sát môi trường theo cách của dịch tễ học</h1>
+    <p class="lead">
+      EpiSense là hệ thống tự xây dựng để đo nhiệt độ và độ ẩm tại từng địa điểm, lưu lại theo thời gian và báo ngay
+      khi vượt ngưỡng. Dịch tễ học làm việc với chuỗi số liệu theo thời gian và địa điểm; EpiSense bắt đầu từ việc
+      có được chuỗi số liệu đó một cách đáng tin cậy.
+    </p>
+
+    <h2>Vì sao đo nhiệt độ và độ ẩm</h2>
+    <p>
+      Nhiệt độ và độ ẩm ảnh hưởng đến sự phát triển và hoạt động của muỗi, vật trung gian truyền các bệnh như sốt xuất
+      huyết. Biết điều kiện môi trường theo thời gian giúp nhận ra sớm khi điều kiện thuận lợi cho muỗi kéo dài.
+    </p>
+    <p class="note">EpiSense không chẩn đoán hay dự báo bệnh. Hệ thống cung cấp số liệu môi trường và cảnh báo theo ngưỡng do người vận hành đặt.</p>
+  </div>
+
+  <h2>Hệ thống hoạt động thế nào</h2>
+  <ol class="cycle">
+    {steps.map((s) => (
+      <li>
+        <h3>{s.name}</h3>
+        <p>{s.text}</p>
+      </li>
+    ))}
+  </ol>
+
+  <div class="measure">
+    <h2>Dữ liệu và quyền riêng tư</h2>
+    <p>
+      Hệ thống lưu nhiệt độ, độ ẩm và nhật ký cảnh báo của từng thiết bị. Dashboard yêu cầu tài khoản; trang giới thiệu và
+      tin tức là công khai. Máy chủ ghi nhật ký kỹ thuật (địa chỉ IP, thời điểm truy cập) để vận hành và bảo mật.
+    </p>
+
+    <h2>Hướng phát triển</h2>
+    <p>
+      Robot tuần tra tự hành và mô hình nhận diện muỗi đang ở giai đoạn thử nghiệm, nhằm bổ sung dữ liệu về muỗi bên cạnh
+      dữ liệu môi trường. Một trợ lý hỏi đáp về số liệu cũng đang được cân nhắc.
+    </p>
+    <p><a class="btn" href="/tin-tuc/">Đọc tin tức</a> <a class="btn" href="/lien-he/">Liên hệ</a></p>
+  </div>
+</Base>
+
+<style>
+  .cycle { list-style: none; counter-reset: step; display: grid; gap: 1.5rem; margin: 1.5rem 0 3rem; padding: 0; }
+  @media (min-width: 60rem) { .cycle { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; } }
+  .cycle li { counter-increment: step; padding: 1rem 1.25rem 0.5rem 0; border-top: 2px solid var(--ink); }
+  .cycle li::before { content: counter(step); display: block; margin-bottom: 0.5rem; font-family: var(--font-display); font-size: 2.2rem; line-height: 1; color: var(--eosin-ink); }
+  .cycle h3 { margin: 0 0 0.35rem; font-size: 1.2rem; }
+  .cycle p { margin: 0; color: var(--ink-soft); font-size: 0.95rem; }
+</style>

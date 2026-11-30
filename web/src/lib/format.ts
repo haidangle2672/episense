@@ -1,7 +1,12 @@
-const dateTime = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const dateTime = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const clock = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
 
-export const formatDateTime = (ms: number) => dateTime.format(ms);
+export function formatDateTime(ms: number): string {
+    const p: Record<string, string> = {};
+    for (const part of dateTime.formatToParts(ms)) p[part.type] = part.value;
+    return `${p.day}/${p.month} ${p.hour}:${p.minute}`;
+}
+
 export const formatClock = (ms: number) => clock.format(ms);
 
 export function formatDuration(ms: number): string {

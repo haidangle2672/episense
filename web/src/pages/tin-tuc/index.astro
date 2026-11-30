@@ -1,0 +1,14 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import BulletinList from '../../components/BulletinList.astro';
+
+const posts = (await getCollection('news', (p) => !p.data.draft)).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+---
+<Base title="Tin tức" description="Ghi chép về quá trình xây dựng và vận hành EpiSense">
+  <h1>Tin tức</h1>
+  <p class="lead measure">Ghi chép về quá trình xây dựng và vận hành EpiSense.</p>
+  {posts.length === 0
+    ? <p class="muted">Chưa có bài viết nào. Bài đầu tiên sẽ xuất hiện ở đây khi được đăng.</p>
+    : <BulletinList posts={posts} />}
+</Base>
