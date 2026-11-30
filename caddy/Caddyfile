@@ -23,7 +23,7 @@ episense.io.vn {
 	}
 
 	handle_errors {
-		@notfound expression { err.status_code } == 404
+		@notfound expression `{err.status_code} == 404`
 		handle @notfound {
 			root * /srv/web/dist
 			rewrite * /404.html
