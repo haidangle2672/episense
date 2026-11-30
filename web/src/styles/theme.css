@@ -314,6 +314,12 @@ form.login label {
     max-width: 44rem;
 }
 
+.measure p,
+.measure li {
+    text-align: justify;
+    text-justify: inter-word;
+}
+
 .lead {
     font-size: 1.15rem;
     color: var(--ink-soft);

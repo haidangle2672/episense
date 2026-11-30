@@ -77,3 +77,14 @@
     max-width: 100%;
     height: auto;
 }
+
+.prose {
+    overflow-wrap: break-word;
+}
+
+.prose p,
+.prose li,
+.prose blockquote {
+    text-align: justify;
+    text-justify: inter-word;
+}

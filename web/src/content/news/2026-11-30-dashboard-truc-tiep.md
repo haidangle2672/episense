@@ -1,7 +1,7 @@
 ---
 title: Dashboard theo dõi trực tiếp đã hoạt động
 description: Số đo nhiệt độ, độ ẩm và các đợt cảnh báo của từng thiết bị nay xem được ngay trên trình duyệt, cập nhật theo thời gian thực.
-date: 2026-11-30
+date: 2026-11-30T09:46:00+07:00
 ---
 
 Dashboard của EpiSense hiển thị số đo mới nhất của từng thiết bị và cập nhật liên tục, bạn không phải tải lại trang.

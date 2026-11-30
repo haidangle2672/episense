@@ -1,7 +1,7 @@
 ---
 title: Thiết bị gửi dữ liệu lên máy chủ qua kênh mã hóa
 description: EpiSense chuyển từ chạy trong mạng nội bộ sang máy chủ trên Internet. Mọi số đo được mã hóa, và mỗi thiết bị chỉ có quyền ghi vào chính nó.
-date: 2026-11-26
+date: 2026-11-26T20:30:00+07:00
 ---
 
 Trước đây toàn bộ hệ thống chạy trong mạng nội bộ. Từ nay thiết bị gửi số đo thẳng lên một máy chủ trên Internet, nên việc bảo vệ đường truyền là bắt buộc.
