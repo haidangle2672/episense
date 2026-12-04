@@ -123,7 +123,7 @@ services:
 
   alerter2:
     build: ./alerter2
-    container_name: episense-alerter
+    container_name: episense-alerter2
     restart: unless-stopped
     environment:
       MQTT_HOST: mosquitto
