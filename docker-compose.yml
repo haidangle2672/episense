@@ -121,6 +121,36 @@ services:
     networks:
       - episense-net
 
+  alerter2:
+    build: ./alerter2
+    container_name: episense-alerter
+    restart: unless-stopped
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_USER: ${MQTT_ALERT_USER}
+      MQTT_PASS: ${MQTT_ALERT_PASS}
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: alerter
+      POSTGRES_PASSWORD: ${ALERTER_DB_PASSWORD}
+      T_HIGH: ${T_HIGH:-35.0}
+      T_LOW: ${T_LOW:-33.0}
+      CONFIRM_N: ${CONFIRM_N:-3}
+      COOLDOWN_S: ${COOLDOWN_S:-300}
+      ACK_TIMEOUT_S: ${ACK_TIMEOUT_S:-10}
+      MAX_RETRIES: ${MAX_RETRIES:-2}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
+      TZ: Asia/Ho_Chi_Minh
+      SHADOW: "1"
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    networks:
+      - episense-net
+
   api:
     build: ./api
     container_name: episense-api
