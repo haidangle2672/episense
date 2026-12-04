@@ -28,6 +28,11 @@ DB_KW = dict(
 # iot/v1/{site}/{device_id}/{telemetry|status}
 TOPIC_RE = re.compile(r"^iot/v1/([\w-]+)/([\w-]+)/(telemetry|status)$")
 
+SUPPORTED_VERSIONS = (1, 2)
+CLOCK_SKEW_WARN_S = 120
+_last_skew_warn = {}   # device_id -> lần cảnh báo lệch giờ gần nhất (giới hạn tần suất log)
+_seen = set()          # thiết bị đã thấy từ lúc ingestor khởi động
+
 
 class Db:
     """Giữ 1 kết nối, tự nối lại khi DB mất kết nối."""
@@ -52,23 +57,65 @@ class Db:
 db = Db()
 
 
+def num(data, key, lo, hi, as_int=False, required=False):
+    """Đọc một trường số. None nếu vắng hoặc null; ValueError nếu sai kiểu hoặc ngoài khoảng."""
+    v = data.get(key)
+    if v is None:
+        if required:
+            raise ValueError(f"missing {key}")
+        return None
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        raise ValueError(f"{key} is not a number")
+    if not (lo <= v <= hi):          # NaN cũng không qua được phép so sánh này
+        raise ValueError(f"{key} out of range: {v}")
+    if as_int:
+        if float(v) != int(v):
+            raise ValueError(f"{key} is not an integer: {v}")
+        return int(v)
+    return float(v)
+
+
 def handle_telemetry(site, device_id, data):
-    if data.get("v") != 1:
-        raise ValueError("unsupported payload version")
-    ts = int(data["ts"])
-    temp = float(data["temp_c"])
-    hum = float(data["hum_pct"])
-    if not (-40 <= temp <= 80 and 0 <= hum <= 100):
-        raise ValueError(f"value out of range: temp={temp} hum={hum}")
-    if abs(ts - time.time()) > 86400:
+    ver = data.get("v")
+    if ver not in SUPPORTED_VERSIONS:
+        raise ValueError(f"unsupported payload version: {ver}")
+
+    ts = num(data, "ts", 0, 4102444800, as_int=True, required=True)
+    now = time.time()
+    skew = ts - now
+    if abs(skew) > 86400:
         raise ValueError("timestamp too far from server time")
+    if abs(skew) > CLOCK_SKEW_WARN_S and now - _last_skew_warn.get(device_id, 0) > 300:
+        _last_skew_warn[device_id] = now
+        log.warning("clock skew %s: %+.0f s", device_id, skew)
+
+    # v1 bắt buộc có nhiệt độ và độ ẩm; v2 cho phép null (cảm biến lỗi hoặc chưa sẵn sàng)
+    need = ver == 1
+    temp = num(data, "temp_c", -40, 80, required=need)
+    hum = num(data, "hum_pct", 0, 100, required=need)
+    aqi = num(data, "aqi", 1, 5, as_int=True)
+    tvoc = num(data, "tvoc_ppb", 0, 65535, as_int=True)
+    eco2 = num(data, "eco2_ppm", 0, 65535, as_int=True)
+    ens_valid = num(data, "ens_valid", 0, 3, as_int=True)
+    sens = num(data, "sens", 0, 3, as_int=True)
+    rssi = num(data, "rssi", -127, 0, as_int=True)
+    seq = num(data, "seq", 0, 2**63 - 1, as_int=True)
+    fw = data.get("fw")
+    if fw is not None and (not isinstance(fw, str) or len(fw) > 32):
+        raise ValueError("invalid fw")
+
+    if device_id not in _seen:
+        _seen.add(device_id)
+        log.info("first telemetry from %s (v%s)", device_id, ver)
 
     ok = db.execute(
-        """INSERT INTO telemetry (time, site, device_id, temp_c, hum_pct, seq)
-           VALUES (%s, %s, %s, %s, %s, %s)
+        """INSERT INTO telemetry
+               (time, site, device_id, temp_c, hum_pct, seq,
+                aqi, tvoc_ppb, eco2_ppm, ens_valid, sens, rssi, fw)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
            ON CONFLICT DO NOTHING""",
-        (datetime.fromtimestamp(ts, tz=timezone.utc), site, device_id,
-         temp, hum, data.get("seq")),
+        (datetime.fromtimestamp(ts, tz=timezone.utc), site, device_id, temp, hum, seq,
+         aqi, tvoc, eco2, ens_valid, sens, rssi, fw),
     )
     if not ok:
         log.error("DROPPED telemetry from %s (DB unavailable)", device_id)
@@ -105,6 +152,8 @@ def on_message(client, userdata, msg):
     site, device_id, kind = m.groups()   # tin topic, không tin payload
     try:
         data = json.loads(msg.payload)
+        if not isinstance(data, dict):
+            raise ValueError("payload is not a JSON object")
         if kind == "telemetry":
             handle_telemetry(site, device_id, data)
         else:

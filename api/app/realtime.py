@@ -44,7 +44,8 @@ class Hub:
 
 
 SQL_LATEST = """
-    SELECT DISTINCT ON (device_id) device_id, site, time, temp_c, hum_pct
+    SELECT DISTINCT ON (device_id) device_id, site, time, temp_c, hum_pct,
+           aqi, tvoc_ppb, eco2_ppm, ens_valid
     FROM telemetry
     WHERE time > now() - interval '10 minutes'
     ORDER BY device_id, time DESC

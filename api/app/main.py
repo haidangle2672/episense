@@ -58,18 +58,28 @@ async def healthz():
 
 
 @app.get("/api/v1/devices")
-async def devices():
-    # liệt kê cột rõ ràng thay vì SELECT *
+async def devices(include_retired: bool = False):
     return await query(
-        "SELECT device_id, site, state, updated_at FROM device_status "
-        "ORDER BY device_id", ())
+        """SELECT COALESCE(d.device_id, s.device_id)      AS device_id,
+                  COALESCE(d.display_name, s.device_id)   AS display_name,
+                  COALESCE(d.kind, 'fixed')               AS kind,
+                  COALESCE(d.site, s.site)                AS site,
+                  d.location_label,
+                  d.retired_at,
+                  COALESCE(s.state, 'unknown')            AS state,
+                  s.updated_at
+           FROM devices d
+           FULL JOIN device_status s ON s.device_id = d.device_id
+           WHERE d.retired_at IS NULL OR %s
+           ORDER BY (d.retired_at IS NOT NULL), COALESCE(d.device_id, s.device_id)""",
+        (include_retired,))
 
 
 @app.get("/api/v1/devices/{device_id}/latest")
 async def latest(device_id: str = DEVICE_ID):
     rows = await query(
-        "SELECT time, site, temp_c, hum_pct FROM telemetry "
-        "WHERE device_id = %s ORDER BY time DESC LIMIT 1", (device_id,))
+        "SELECT time, site, temp_c, hum_pct, aqi, tvoc_ppb, eco2_ppm, ens_valid, sens, rssi "
+        "FROM telemetry WHERE device_id = %s ORDER BY time DESC LIMIT 1", (device_id,))
     if not rows:
         raise HTTPException(404, "device not found")
     return rows[0]
@@ -78,17 +88,26 @@ async def latest(device_id: str = DEVICE_ID):
 @app.get("/api/v1/devices/{device_id}/telemetry")
 async def telemetry(
     device_id: str = DEVICE_ID,
-    hours: int = Query(1, ge=1, le=168),         # tối đa 7 ngày
-    bucket_s: int = Query(60, ge=10, le=3600),   # gộp theo N giây
+    hours: int = Query(1, ge=1, le=168),
+    bucket_s: int = Query(60, ge=10, le=3600),
 ):
     if hours * 3600 // bucket_s > MAX_POINTS:
         raise HTTPException(422, f"quá nhiều điểm (>{MAX_POINTS}), hãy tăng bucket_s")
+    # Chỉ tính các chỉ số khí trên số đo hợp lệ (ens_valid = 0); ens_valid trả về là mức xấu nhất trong khoảng
     return await query(
-        "SELECT time_bucket(%s * interval '1 second', time) AS t, "
-        "avg(temp_c) AS temp_c, avg(hum_pct) AS hum_pct "
-        "FROM telemetry "
-        "WHERE device_id = %s AND time > now() - %s * interval '1 hour' "
-        "GROUP BY t ORDER BY t", (bucket_s, device_id, hours))
+        """SELECT time_bucket(%s * interval '1 second', time) AS t,
+                  avg(temp_c)::float8 AS temp_c,
+                  avg(hum_pct)::float8 AS hum_pct,
+                  max(aqi)       FILTER (WHERE ens_valid = 0) AS aqi,
+                  avg(tvoc_ppb)::float8 FILTER (WHERE ens_valid = 0) AS tvoc_ppb,
+                  max(tvoc_ppb)  FILTER (WHERE ens_valid = 0) AS tvoc_max,
+                  avg(eco2_ppm)::float8 FILTER (WHERE ens_valid = 0) AS eco2_ppm,
+                  max(eco2_ppm)  FILTER (WHERE ens_valid = 0) AS eco2_max,
+                  max(ens_valid) AS ens_valid
+           FROM telemetry
+           WHERE device_id = %s AND time > now() - %s * interval '1 hour'
+           GROUP BY t ORDER BY t""",
+        (bucket_s, device_id, hours))
 
 
 @app.get("/api/v1/alerts")
