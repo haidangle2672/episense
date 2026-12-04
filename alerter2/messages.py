@@ -45,3 +45,21 @@ def close_text(name, severity, metrics, duration_s, when):
     aqi = f"AQI {metrics['aqi']:.0f}" if "aqi" in metrics else ""
     detail = ", ".join(x for x in (aqi, body) if x)
     return f"✅ [{name}] Mức {TITLE[severity]} đã đóng sau {fmt_duration(duration_s)}. {detail}. Lúc {when}"
+
+
+def render(ev, name, when):
+    """Tin nhắn cho một Event bất kể loại (không khí / offline / sensor)."""
+    sev = ev.severity
+    if sev in ("warn", "critical"):
+        if ev.kind == "open":
+            return open_text(name, sev, ev.metrics, when)
+        return close_text(name, sev, ev.metrics, ev.detail.get("duration_s"), when)
+    if sev == "offline":
+        if ev.kind == "open":
+            return f"📡 [{name}] Mất kết nối: không nhận được dữ liệu trong {fmt_duration(ev.detail.get('silent_s'))}. Lúc {when}"
+        return f"✅ [{name}] Đã kết nối lại sau {fmt_duration(ev.detail.get('duration_s'))} mất kết nối. Lúc {when}"
+    if sev == "sensor":
+        if ev.kind == "open":
+            return f"🔧 [{name}] Lỗi cảm biến: {'; '.join(ev.detail.get('problems', []))}. Lúc {when}"
+        return f"✅ [{name}] Cảm biến đã hoạt động lại sau {fmt_duration(ev.detail.get('duration_s'))}. Lúc {when}"
+    return f"[{name}] {sev} {ev.kind}. Lúc {when}"

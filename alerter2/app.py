@@ -1,8 +1,9 @@
-"""Alerter v2: cảnh báo chất lượng không khí (AQI / TVOC / eCO2) theo luật lưu trong DB.
+"""Alerter v2: cảnh báo chất lượng không khí (AQI / TVOC / eCO2) theo luật trong DB,
+cộng với cảnh báo mất kết nối (offline) và lỗi cảm biến (sensor).
 
 SHADOW=1 (mặc định): chỉ ghi sự kiện vào DB và log, KHÔNG gửi Telegram.
 SHADOW=0: gửi Telegram thật.
-Logic quyết định nằm ở rules.py (thuần, có unit test); file này chỉ lo I/O: MQTT, DB, Telegram.
+Logic quyết định nằm ở rules.py và health.py (thuần, có unit test); file này chỉ lo I/O.
 """
 import json
 import logging
@@ -17,7 +18,8 @@ import paho.mqtt.client as mqtt
 import psycopg
 from psycopg.types.json import Jsonb
 
-from messages import close_text, open_text
+from health import HealthEngine
+from messages import render
 from notifier import notify
 from rules import Rule, RuleEngine
 
@@ -39,14 +41,24 @@ DB_KW = dict(
 
 SHADOW = os.environ.get("SHADOW", "1") != "0"
 REFRESH_S = int(os.environ.get("RULES_REFRESH_S", "30"))
+TICK_S = int(os.environ.get("TICK_S", "10"))
 NOTIFY_COOLDOWN_S = int(os.environ.get("NOTIFY_COOLDOWN_S", "600"))
+# Sức khỏe thiết bị
+OFFLINE_AFTER_S = int(os.environ.get("OFFLINE_AFTER_S", "180"))  # node cố định gửi mỗi 15 s
+ROBOT_OFFLINE_AFTER_S = int(os.environ.get("ROBOT_OFFLINE_AFTER_S", "120"))
+ROBOT_OFFLINE_NOTIFY = os.environ.get("ROBOT_OFFLINE_NOTIFY", "0") != "0"  # robot hay ra khỏi vùng Wi-Fi: mặc định chỉ ghi log
+SENSOR_BAD_S = int(os.environ.get("SENSOR_BAD_S", "300"))
+SENSOR_OK_S = int(os.environ.get("SENSOR_OK_S", "120"))
+
 VN = timezone(timedelta(hours=7))  # Việt Nam không có giờ mùa hè, khỏi cần gói tzdata
 
 TOPIC_RE = re.compile(r"^iot/v1/([\w-]+)/([\w-]+)/telemetry$")
 RANGES = {"aqi": (1, 5), "tvoc_ppb": (0, 65000), "eco2_ppm": (400, 65000)}  # ngoài khoảng = coi như không có số đo
+AIR_SEVERITIES = ("warn", "critical")
 
-lock = threading.Lock()  # callback MQTT và vòng lặp refresh chạy ở hai thread khác nhau
+lock = threading.Lock()  # callback MQTT và vòng lặp chính chạy ở hai thread khác nhau
 engine = RuleEngine(notify_cooldown_s=NOTIFY_COOLDOWN_S)
+health = HealthEngine(cooldown_s=NOTIFY_COOLDOWN_S, sensor_bad_s=SENSOR_BAD_S, sensor_ok_s=SENSOR_OK_S)
 names = {}  # device_id -> tên hiển thị
 skipped = {}  # device_id -> (retired_at, maintenance_until)
 
@@ -66,6 +78,9 @@ class Db:
                 log.warning("DB error: %s", type(e).__name__)
                 self.conn = None
                 time.sleep(1)
+            except psycopg.Error as e:  # lỗi SQL (thiếu bảng, thiếu quyền...): ghi log, không làm sập dịch vụ
+                log.error("SQL error: %s", e)
+                return None
         return None
 
 
@@ -73,7 +88,7 @@ db = Db()
 
 
 def refresh():
-    """Nạp lại luật và thông tin thiết bị từ DB. Lỗi DB thì giữ nguyên luật đang dùng."""
+    """Nạp lại luật và thông tin thiết bị từ DB. Lỗi DB thì giữ nguyên trạng thái đang dùng."""
     rows = db.run(
         "SELECT id, scope, metric, severity, open_at, clear_below, open_for_s, close_for_s, notify "
         "FROM alert_rules WHERE enabled",
@@ -86,14 +101,21 @@ def refresh():
             engine.set_rules(rules)
         if changed:
             log.info("Đã nạp %d luật", len(rules))
-    devs = db.run("SELECT device_id, display_name, retired_at, maintenance_until FROM devices", fetch=True)
+    devs = db.run("SELECT device_id, display_name, retired_at, maintenance_until, kind FROM devices", fetch=True)
     if devs is not None:
+        now = time.time()
         with lock:
             names.clear()
             skipped.clear()
-            for d_id, disp, retired, maint in devs:
+            for d_id, disp, retired, maint, kind in devs:
                 names[d_id] = disp or d_id
                 skipped[d_id] = (retired, maint)
+                if retired is not None:
+                    health.forget(d_id)
+                elif kind == "mobile":
+                    health.track(d_id, ROBOT_OFFLINE_AFTER_S, ROBOT_OFFLINE_NOTIFY, now)
+                else:
+                    health.track(d_id, OFFLINE_AFTER_S, True, now)
 
 
 def under_skip(device_id):
@@ -105,7 +127,7 @@ def under_skip(device_id):
 
 
 def restore_state():
-    """Khôi phục cảnh báo đang mở sau khi restart: sự kiện cuối của mỗi (thiết bị, mức) là 'open'."""
+    """Khôi phục cảnh báo đang mở sau khi restart: sự kiện cuối của mỗi (thiết bị, loại) là 'open'."""
     rows = db.run(
         "SELECT DISTINCT ON (device_id, severity) device_id, severity, kind, notified, time "
         "FROM air_alert_events WHERE shadow = %s ORDER BY device_id, severity, time DESC",
@@ -115,7 +137,8 @@ def restore_state():
     restored = []
     for device_id, sev, kind, notified, t in rows or []:
         if kind == "open":
-            engine.restore_open(device_id, sev, opened_at=t.timestamp(), notified=notified)
+            target = engine if sev in AIR_SEVERITIES else health
+            target.restore_open(device_id, sev, opened_at=t.timestamp(), notified=notified)
             restored.append(f"{device_id}/{sev}")
     log.info("Cảnh báo đang mở từ trước: %s", restored or "không có")
 
@@ -123,7 +146,8 @@ def restore_state():
 def clean(data):
     """Chỉ lấy số đo hợp lệ; thiếu hoặc ngoài khoảng thì bỏ."""
     v = data.get("ens_valid")
-    out = {"ens_valid": v if type(v) is int else -1}
+    s = data.get("sens")
+    out = {"ens_valid": v if type(v) is int else -1, "sens": s if type(s) is int else None}
     for metric, (lo, hi) in RANGES.items():
         x = data.get(metric)
         if isinstance(x, (int, float)) and not isinstance(x, bool) and lo <= x <= hi:
@@ -134,10 +158,7 @@ def clean(data):
 def emit(ev):
     name = names.get(ev.device_id, ev.device_id)
     when = datetime.now(VN).strftime("%H:%M:%S %d/%m/%Y")
-    if ev.kind == "open":
-        text = open_text(name, ev.severity, ev.metrics, when)
-    else:
-        text = close_text(name, ev.severity, ev.metrics, ev.detail.get("duration_s"), when)
+    text = render(ev, name, when)
     db.run(
         "INSERT INTO air_alert_events (device_id, severity, kind, notified, shadow, detail, text) "
         "VALUES (%s, %s, %s, %s, %s, %s, %s)",
@@ -175,7 +196,7 @@ def on_message(client, userdata, msg):
         with lock:
             if under_skip(device_id):
                 return
-            events = engine.evaluate(device_id, sample, now)
+            events = engine.evaluate(device_id, sample, now) + health.on_sample(device_id, sample, now)
         for ev in events:
             emit(ev)
     except (ValueError, TypeError) as e:
@@ -187,6 +208,8 @@ signal.signal(signal.SIGTERM, lambda *_: stop.set())
 
 refresh()
 restore_state()
+log.info("Cấu hình: OFFLINE_AFTER_S=%s ROBOT_OFFLINE_AFTER_S=%s SENSOR_BAD_S=%s SENSOR_OK_S=%s",
+         OFFLINE_AFTER_S, ROBOT_OFFLINE_AFTER_S, SENSOR_BAD_S, SENSOR_OK_S)
 
 client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="episense-alerter-air")
 client.username_pw_set(MQTT_USER, MQTT_PASS)
@@ -196,10 +219,22 @@ client.reconnect_delay_set(min_delay=1, max_delay=30)
 client.connect_async(MQTT_HOST, MQTT_PORT, keepalive=30)
 client.loop_start()
 
+last_refresh = time.time()
 while not stop.is_set():
-    stop.wait(REFRESH_S)
-    if not stop.is_set():
+    stop.wait(TICK_S)
+    if stop.is_set():
+        break
+    now = time.time()
+    with lock:
+        for d_id in list(skipped):
+            if under_skip(d_id):
+                health.touch(d_id, now)  # bảo trì/loại bỏ: không báo offline
+        events = health.tick(now)
+    for ev in events:
+        emit(ev)
+    if now - last_refresh >= REFRESH_S:
         refresh()
+        last_refresh = now
 
 client.loop_stop()
 client.disconnect()

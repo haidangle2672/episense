@@ -142,7 +142,12 @@ services:
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID}
       TZ: Asia/Ho_Chi_Minh
-      SHADOW: "1"
+      SHADOW: "0"
+      OFFLINE_AFTER_S: ${OFFLINE_AFTER_S:-180}
+      ROBOT_OFFLINE_AFTER_S: ${ROBOT_OFFLINE_AFTER_S:-120}
+      ROBOT_OFFLINE_NOTIFY: "0"
+      SENSOR_BAD_S: ${SENSOR_BAD_S:-300}
+      SENSOR_OK_S: ${SENSOR_OK_S:-120}
     depends_on:
       mosquitto:
         condition: service_healthy
