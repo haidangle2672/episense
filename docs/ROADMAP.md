@@ -26,7 +26,53 @@ Quyết định đã chốt:
 - Cảnh báo chuyển sang AQI (UBA 1–5), TVOC, eCO2; mức 4 (Chú ý) trở lên gửi Telegram. Thêm cảnh báo health (thiết bị offline, sensor lỗi).
 - Dashboard thiết kế lại (layout A: bốn ô "specimen"), tab quản lý người dùng chỉ admin thấy.
 - Roles: admin, operator, viewer (mở rộng được). Retention raw 90 ngày.
-Các bước: 3.0 backup · 3.1 firmware `airnode` + `tools/add-device.sh` · alerter2 (luật + health) · dashboard mới · quản lý user · (robot)
+Các bước:
+- 3.0 backup/restore DB — XONG
+- 3.1 firmware `airnode` + `tools/add-device.sh` — XONG, đã test
+- 3.2 migration 005 (cột AQI/TVOC/eCO2, bảng `devices`) + ingestor v2 + API trả trường mới — XONG
+- 3.3 alerter2: luật AQI/TVOC/eCO2 trong DB (`alert_rules`), shadow mode — XONG, đã test
+- 3.4 alerter2: cảnh báo health (offline, lỗi cảm biến) — XONG, đã test
+- 3.5 API `/overview`, `/config/rules` và dashboard v2 (layout A) — **ĐANG LÀM** (đặc tả ở mục dưới)
+- 3.6 quản lý user, backend: role ghi DB riêng (tách `api_ro`), CSRF, `session_version`, `audit_log`, quyền admin/operator/viewer, sửa luật cảnh báo
+- 3.7 giao diện tab quản trị (chỉ admin thấy)
+- 3.8 robot `robot-01`: pose, patrol runs, bản đồ ROS (PNG + YAML)
+- 3.9 tích hợp và rà soát toàn hệ thống
+Sau Lộ trình 3 (thứ tự đề xuất): 2.7 monitoring/CI-CD/test trước, rồi 2.6 chatbot.
+
+### Đặc tả bước 3.5
+Cách làm: **một bước con mỗi lần**, và với mỗi bước con Claude Code phải *đề xuất trước* (hợp đồng JSON, thiết kế màn hình, danh sách file sẽ sửa), chờ tôi duyệt rồi mới viết code.
+- 3.5a API `GET /api/v1/overview`
+- 3.5b API `GET /api/v1/config/rules`
+- 3.5c khung dashboard v2: thanh điều hướng nhiều tab, bảng màu 5 bậc, trạng thái kết nối
+- 3.5d layout A: bốn ô "specimen", mỗi thiết bị một ô (`node-01..03`, `robot-01`)
+- 3.5e biểu đồ lịch sử (AQI/TVOC/eCO2/nhiệt độ/độ ẩm) và danh sách cảnh báo
+
+Ràng buộc:
+- Không đổi schema DB và không cần migration mới: role `api_ro` đã có SELECT trên `devices`, `alert_rules`, `air_alert_events`.
+- API chỉ đọc, mọi endpoint yêu cầu đăng nhập (deny-by-default). Chưa kiểm quyền theo role (làm ở 3.6) nhưng viết sao cho dễ thêm sau. Tab quản lý user chỉ để chỗ trống, chưa làm (3.7).
+- Không đổi stack (giữ FastAPI, Astro + React islands, Recharts) và không đụng `alerter2`, firmware.
+
+Thang bậc (nguồn sự thật: `alerter2/rules.py`, hằng `EDGES` và hàm `level_of`; API và web phải dùng cùng giá trị):
+- AQI: 1–5 (UBA). TVOC (ppb), cận dưới các bậc 2–5: 65 / 220 / 650 / 2200. eCO2 (ppm): 600 / 800 / 1000 / 1500.
+- Tên bậc: 1 Rất tốt, 2 Tốt, 3 Trung bình, 4 Kém, 5 Không lành mạnh. Mức Chú ý = bậc 4, Nguy hại = bậc 5.
+- Cần test tự động đảm bảo hàm tính bậc của API khớp `rules.py`.
+
+`/overview` (cho dashboard, một lần gọi): mảng thiết bị chưa loại bỏ (`retired_at` rỗng), mỗi phần tử gồm:
+- định danh: `device_id`, `display_name`, `kind` (fixed/mobile), `site`
+- trạng thái: `state` (online/offline/unknown), `last_seen`, `maintenance_until`
+- số đo mới nhất: `temp_c`, `hum_pct`, `aqi`, `tvoc_ppb`, `eco2_ppm`, kèm `levels` (bậc của từng chỉ số) và `worst_level`
+- chất lượng dữ liệu: `ens_valid`, `sens`; khi `ens_valid` ≠ 0 thì đánh dấu số đo ENS160 là chưa hợp lệ, không trả hay vẽ số 0
+- `open_alerts`: các cảnh báo đang mở (loại `warn`/`critical`/`offline`/`sensor`, thời điểm mở), lấy từ sự kiện cuối của mỗi (thiết bị, loại) trong `air_alert_events` có `kind='open'` và **`shadow=false`**
+
+`/config/rules`: trả các luật `enabled` trong `alert_rules` (scope, metric, severity, ngưỡng mở/đóng, thời gian duy trì), cùng bảng cạnh bậc ở trên, để web hiển thị đúng ngưỡng đang dùng. Chỉ đọc; việc sửa luật thuộc bước 3.6.
+
+Dashboard v2:
+- Layout A: mỗi ô "specimen" có tên thiết bị, trạng thái online/offline, AQI dạng đồng hồ 5 cung, TVOC và eCO2 dạng thanh bullet có vạch ngưỡng, nhiệt độ/độ ẩm, nhãn cảnh báo đang mở.
+- Bảng màu 5 bậc, bậc 5 là tím `#7A1F5C`; màu bậc 1–4 do Claude Code đề xuất để tôi duyệt, đạt độ tương phản, và **không chỉ dựa vào màu** (luôn kèm chữ hoặc số bậc).
+- Điều hướng nhiều tab (đề xuất: Tổng quan, Lịch sử, Cảnh báo; tab Quản lý user chỉ admin thấy, làm ở 3.7). Giữ phong cách dịch tễ học và chuyển động mượt đã có.
+- Dữ liệu: tải ban đầu bằng `/overview`, cập nhật realtime bằng SSE `/api/v1/stream` sẵn có. Ô thiết bị offline hoặc mất cảm biến phải nhìn ra ngay.
+
+Xong bước 3.5 khi: hai API trả đúng và có test; dashboard hiển thị cả 4 thiết bị đúng bậc/màu; thử thiết bị offline và `ens_valid` ≠ 0 hiển thị đúng; build web bằng `tools/build-web.sh` không lỗi; docs/STATUS.md được cập nhật.
 
 ## Ngoài phạm vi hiện tại (đừng tự làm khi chưa được yêu cầu)
 Đổi stack (vd. bỏ MQTT sang HTTP, bỏ TimescaleDB, đổi Astro sang Next.js), Kubernetes, app mobile, thanh toán.
