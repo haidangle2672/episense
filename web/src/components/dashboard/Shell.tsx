@@ -4,7 +4,7 @@ import './dashboard.css';
 import { useAuth } from '../../lib/auth';
 import { fetchOverview, fetchRules } from '../../lib/data';
 import { useLiveStream, type LiveState } from '../../lib/hooks';
-import { applyLive, type OverviewDevice } from '../../lib/overview';
+import { applyLive, type OverviewDevice, type RulesConfig } from '../../lib/overview';
 import Dashboard from './Dashboard';
 import Overview from './Overview';
 
@@ -30,7 +30,7 @@ export default function Shell() {
     const isAdmin = auth.status === 'authenticated' && auth.user.role === 'admin';
     const [hash, setHash] = useState(() => location.hash.slice(1));
     const [devices, setDevices] = useState<OverviewDevice[] | null>(null);
-    const [names, setNames] = useState<Record<string, string>>({});
+    const [config, setConfig] = useState<RulesConfig | null>(null);
     const [failed, setFailed] = useState(false);
     const [reconnects, setReconnects] = useState(0);
     const [alertSeq, setAlertSeq] = useState(0);
@@ -63,8 +63,8 @@ export default function Shell() {
 
     useEffect(() => {
         fetchRules()
-            .then((c) => setNames(c.levels.names))
-            .catch(() => {}); // thiếu tên bậc thì nhãn vẫn còn số
+            .then(setConfig)
+            .catch(() => {}); // thiếu cấu hình thì ô vẫn còn số, chỉ mất tên bậc và thanh ngưỡng
     }, [reconnects]);
 
     const live = useLiveStream((type, data) => {
@@ -105,7 +105,7 @@ export default function Shell() {
 
             {tab === 'tong-quan' &&
                 (devices ? (
-                    <Overview devices={devices} names={names} />
+                    <Overview devices={devices} config={config} />
                 ) : failed ? (
                     <p role="alert">Không tải được dữ liệu tổng quan. Kiểm tra kết nối rồi tải lại trang.</p>
                 ) : (

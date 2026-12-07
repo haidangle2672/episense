@@ -44,6 +44,36 @@ export function applyLive(list: OverviewDevice[], type: string, data: any): Over
     });
 }
 
+/** Vị trí 0..1 trên thanh 5 đoạn bằng nhau (mỗi đoạn một bậc); đoạn bậc 5 kết thúc ở gấp đôi cạnh cuối. */
+export function barPos(value: number, edges: number[]): number {
+    const stops = [0, ...edges, edges[edges.length - 1] * 2];
+    const bands = stops.length - 1;
+    if (value >= stops[bands]) return 1;
+    const i = stops.findIndex((s) => value < s) - 1;
+    return i < 0 ? 0 : (i + (value - stops[i]) / (stops[i + 1] - stops[i])) / bands;
+}
+
+/** Ngưỡng mở đang áp cho một thiết bị: luật riêng ghi đè luật '*' theo từng severity, giống alerter2/rules.py. */
+export function thresholdsFor(rules: RulesConfig['rules'], deviceId: string, metric: Metric) {
+    const at: Partial<Record<'warn' | 'critical', number>> = {};
+    for (const scope of ['*', deviceId]) {
+        for (const r of rules) if (r.scope === scope && r.metric === metric) at[r.severity] = r.open_at;
+    }
+    return at;
+}
+
+// Bit của `sens` giống alerter2/health.py: 1 = AHT21, 2 = ENS160
+export const ahtMissing = (r: LiveReading) => r.sens !== null && !(r.sens & 1);
+
+const ENS_NOTE: Record<number, string> = { 1: 'Đang làm nóng', 2: 'Chạy lần đầu', 3: 'Số đo không hợp lệ' };
+
+/** Vì sao số đo ENS160 không dùng được; null = dùng được. */
+export function ensNote(r: LiveReading): string | null {
+    if (r.sens !== null && !(r.sens & 2)) return 'Không thấy ENS160';
+    if (r.ens_valid === 0) return null;
+    return ENS_NOTE[r.ens_valid ?? -1] ?? 'Không rõ trạng thái ENS160';
+}
+
 /** Nhãn bậc của thiết bị; không có bậc thì nói rõ vì sao. */
 export function badgeOf(d: OverviewDevice): { level: number | null; note: string } {
     if (!d.reading) return { level: null, note: 'Chưa có số đo' };

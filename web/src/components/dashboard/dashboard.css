@@ -419,34 +419,236 @@
     font-weight: 600;
 }
 
-.device-list {
+/* ---- Layout A: ô specimen ---- */
+.specimens {
     display: grid;
-    gap: 0.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.device-list li {
-    display: grid;
-    grid-template-columns: minmax(9rem, 1fr) 9rem 12rem minmax(0, 2fr);
-    align-items: center;
-    gap: 0.5rem 1rem;
-    padding: 0.75rem 1rem;
+@media (min-width: 36rem) {
+    .specimens {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 66rem) {
+    .specimens {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+.specimen {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 1rem;
     background: var(--specimen);
     border: 1px solid var(--rule);
     border-radius: 2px;
 }
 
-@media (max-width: 52rem) {
-    .device-list li {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-}
-
-.device-list li[data-offline] {
+.specimen[data-offline] {
     background: transparent;
     border: 1px dashed var(--muted);
+}
+
+.specimen [data-lv='1'] {
+    --level: var(--lv1);
+}
+
+.specimen [data-lv='2'] {
+    --level: var(--lv2);
+}
+
+.specimen [data-lv='3'] {
+    --level: var(--lv3);
+}
+
+.specimen [data-lv='4'] {
+    --level: var(--lv4);
+}
+
+.specimen [data-lv='5'] {
+    --level: var(--lv5);
+}
+
+.specimen[data-offline] [data-lv] {
+    --level: var(--muted);
+}
+
+.specimen header {
+    display: grid;
+    justify-items: start;
+    gap: 0.35rem;
+}
+
+.specimen h2 {
+    margin: 0;
+    font-size: 1.35rem;
+}
+
+.specimen p {
+    margin: 0;
+}
+
+.specimen-state {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.specimen-state .state-dot {
+    flex: none;
+}
+
+.state-dot[data-state='offline'] {
+    background: transparent;
+    border: 2px solid var(--muted);
+}
+
+.specimen-note {
+    text-align: center;
+    color: var(--amber-ink);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.gauge {
+    position: relative;
+    width: min(100%, 12rem);
+    align-self: center;
+}
+
+.gauge svg {
+    display: block;
+    width: 100%;
+}
+
+.gauge path {
+    fill: none;
+    stroke: var(--rule);
+    stroke-width: 10;
+    transition: stroke 0.5s var(--ease);
+}
+
+.gauge:not([data-lv]) path {
+    stroke-dasharray: 3 3;
+}
+
+.gauge path[data-on] {
+    stroke: var(--level);
+}
+
+.specimen .gauge p {
+    position: absolute;
+    inset: 24% 0 0;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    line-height: 1.2;
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+}
+
+.gauge strong {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 2.6rem;
+    line-height: 1;
+    color: var(--ink);
+}
+
+.specimen .bullet p {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.bullet svg {
+    display: block;
+    width: 100%;
+    height: 0.9rem;
+}
+
+.bullet .track {
+    fill: var(--rule);
+}
+
+.bullet .fill {
+    fill: var(--level, var(--muted));
+    transform-origin: 0 0;
+    transition: transform 0.9s var(--ease);
+}
+
+.bullet .band {
+    stroke: var(--specimen);
+    stroke-width: 2;
+}
+
+.bullet .mark {
+    stroke: var(--ink);
+    stroke-width: 2;
+}
+
+.bullet .mark[data-severity='warn'] {
+    stroke-dasharray: 3 2;
+}
+
+.bullet small {
+    display: block;
+    color: var(--muted);
+    font-size: 0.75rem;
+}
+
+.specimen-env {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--rule);
+}
+
+.specimen-env dt {
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.specimen-env dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+}
+
+.specimen-alerts {
+    display: grid;
+    gap: 0.35rem;
+    margin: auto 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.specimen-alerts li {
+    padding: 0.25rem 0.6rem;
+    border-left: 4px solid var(--muted);
+    background: var(--glass);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.specimen-alerts li[data-type='warn'] {
+    border-left-color: var(--lv4);
+}
+
+.specimen-alerts li[data-type='critical'] {
+    border-left-color: var(--lv5);
 }
 
 .level-badge {
