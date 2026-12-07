@@ -1,7 +1,7 @@
 # EpiSense — Trạng thái hiện tại
 
 > Cập nhật file này sau mỗi bước xong (Claude đề xuất nội dung, tôi duyệt rồi commit).
-> Cập nhật lần cuối: 2026-12-06
+> Cập nhật lần cuối: 2026-12-07
 
 ## Đang chạy
 - Production: server mới (Debian 13, user `danglh`, `~/episense`), IP tĩnh. https://episense.io.vn, grafana.episense.io.vn và `/api` hoạt động.
@@ -25,6 +25,25 @@
 - API `/overview`: tổng quan từng thiết bị (giá trị hiện tại, bậc AQI/TVOC/eCO2, online/offline, lỗi cảm biến, cảnh báo đang mở).
 - API `/config/rules`: đọc luật từ `alert_rules` (chỉ đọc; sửa luật nằm ở bước quản lý user/admin).
 - Dashboard v2 theo layout A, bảng màu 5 bậc, tab điều hướng; tab quản lý user chỉ admin thấy (làm ở bước sau).
+
+Tiến độ bước con:
+- 3.5a `GET /api/v1/overview` — XONG, đã test trên máy dev.
+- 3.5b `GET /api/v1/config/rules` — XONG, đã test trên máy dev (unit test: `python api/test_levels.py`).
+- 3.5c-1 SSE: `telemetry` có `levels`, thêm event `air_alert` — code xong, test đạt trên DB tạm (`python api/test_realtime.py`); **chờ deploy và kiểm tra trên server**.
+- 3.5c-2 khung dashboard (tab bằng hash, một `EventSource`, danh sách tạm) — đề xuất đã duyệt, chưa làm.
+- 3.5d layout A, 3.5e lịch sử + cảnh báo — chưa làm.
+- Chưa xác nhận hai API mới trên production.
+
+Quyết định của 3.5 (2026-12-07):
+- Web coi thiết bị là offline nếu `state=offline` **hoặc** có cảnh báo `offline` đang mở. Thiết bị offline vẫn trả số đo cũ kèm thời điểm.
+- `ens_valid` ≠ 0 thì API trả AQI/TVOC/eCO2 là null.
+- `dev01` đặt `retired_at` (sửa dữ liệu, làm trên từng môi trường).
+- Hàm tính bậc chép sang `api/app/levels.py`, test giữ khớp `alerter2/rules.py`.
+- `/config/rules` trả luật thô; web tự áp "luật theo `device_id` ghi đè luật `*`".
+- SSE bổ sung `levels` và event `air_alert` ở 3.5c (giữ event `alert` cũ).
+- 3.5e cần thêm API đọc `air_alert_events` (chưa có trong đặc tả).
+- Màu bậc 1→5, nền sáng: `#2A669F` `#1B9579` `#B17000` `#AF2B25` `#7A1F5C` (chữ trên nhãn: trắng, `#0C1226`, `#0C1226`, trắng, trắng).
+- Màu bậc 1→5, nền tối: `#47B7F1` `#41EDC2` `#F2CA1B` `#F98662` `#C35C9B` (chữ trên nhãn: `#0C1226`). Nhãn luôn kèm số và tên bậc.
 
 ## Bước tiếp theo (dự kiến, theo thứ tự)
 - Quản lý user: backend (role ghi DB riêng, CSRF, `session_version`, `audit_log`, quyền admin/operator/viewer) rồi giao diện tab admin.

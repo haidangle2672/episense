@@ -3,6 +3,8 @@ import asyncio
 import json
 import logging
 
+from app.levels import build_reading
+
 log = logging.getLogger("realtime")
 INTERVAL_S = 2.0   # chu kỳ poll DB
 
@@ -45,7 +47,7 @@ class Hub:
 
 SQL_LATEST = """
     SELECT DISTINCT ON (device_id) device_id, site, time, temp_c, hum_pct,
-           aqi, tvoc_ppb, eco2_ppm, ens_valid
+           aqi, tvoc_ppb, eco2_ppm, ens_valid, sens, received_at AS last_seen
     FROM telemetry
     WHERE time > now() - interval '10 minutes'
     ORDER BY device_id, time DESC
@@ -56,12 +58,15 @@ async def poll_loop(query, hub: Hub):
     last_ts: dict = {}          # device_id -> time đã phát
     last_state: dict = {}       # device_id -> online/offline đã phát
     last_alert_id = None        # id cảnh báo đã phát
+    last_air_id = None          # id sự kiện air_alert_events đã phát
     while True:
         try:
             for r in await query(SQL_LATEST, ()):
                 if last_ts.get(r["device_id"]) != r["time"]:
                     last_ts[r["device_id"]] = r["time"]
-                    hub.publish("telemetry", f"telemetry:{r['device_id']}", r)
+                    # cùng cách che số warm-up và tính bậc như /overview
+                    hub.publish("telemetry", f"telemetry:{r['device_id']}",
+                                {**{k: r[k] for k in ("device_id", "site", "last_seen")}, **build_reading(r)})
 
             for r in await query(
                     "SELECT device_id, site, state, updated_at FROM device_status", ()):
@@ -79,6 +84,17 @@ async def poll_loop(query, hub: Hub):
                         "ORDER BY id", (last_alert_id,)):
                     last_alert_id = r["id"]
                     hub.publish("alert", None, r)
+
+            # Cảnh báo của alerter2; web nhận được thì tải lại /overview
+            if last_air_id is None:
+                rows = await query("SELECT coalesce(max(id), 0) AS m FROM air_alert_events", ())
+                last_air_id = rows[0]["m"]
+            else:
+                for r in await query(
+                        "SELECT id, time, device_id, severity AS type, kind FROM air_alert_events "
+                        "WHERE id > %s AND shadow = false ORDER BY id", (last_air_id,)):
+                    last_air_id = r["id"]
+                    hub.publish("air_alert", None, r)
         except Exception as e:              # lỗi DB tạm thời: log tên lỗi, thử lại ở chu kỳ sau
             log.error("poll lỗi: %s", type(e).__name__)
         await asyncio.sleep(INTERVAL_S)
