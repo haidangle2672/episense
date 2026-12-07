@@ -15,6 +15,17 @@
     --amber: #c98a1b;
     --amber-ink: #8a5a00;
     --focus: #2468a8;
+    /* 5 bậc chất lượng không khí; -ink là màu chữ đặt trên nền bậc đó */
+    --lv1: #2a669f;
+    --lv2: #1b9579;
+    --lv3: #b17000;
+    --lv4: #af2b25;
+    --lv5: #7a1f5c;
+    --lv1-ink: #fff;
+    --lv2-ink: #0c1226;
+    --lv3-ink: #0c1226;
+    --lv4-ink: #fff;
+    --lv5-ink: #fff;
     --font-display: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
     --font-ui: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -36,6 +47,14 @@
         --amber: #f2b84b;
         --amber-ink: #f2b84b;
         --focus: #6cc2ff;
+        --lv1: #47b7f1;
+        --lv2: #41edc2;
+        --lv3: #f2ca1b;
+        --lv4: #f98662;
+        --lv5: #c35c9b;
+        --lv1-ink: #0c1226;
+        --lv4-ink: #0c1226;
+        --lv5-ink: #0c1226;
     }
 }
 

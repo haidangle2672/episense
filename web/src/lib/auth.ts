@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
-export type User = { user: string; role: 'admin' | 'viewer' };
+export type User = { user: string; role: 'admin' | 'operator' | 'viewer' };
 export type AuthState =
     | { status: 'loading' }
     | { status: 'anonymous' }

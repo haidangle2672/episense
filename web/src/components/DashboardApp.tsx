@@ -1,10 +1,10 @@
 import RequireAuth from './RequireAuth';
-import Dashboard from './dashboard/Dashboard';
+import Shell from './dashboard/Shell';
 
 export default function DashboardApp() {
     return (
         <RequireAuth>
-            <Dashboard />
+            <Shell />
         </RequireAuth>
     );
 }

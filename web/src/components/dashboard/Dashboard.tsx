@@ -1,21 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import './dashboard.css';
+import { useEffect, useMemo, useState, type RefObject } from 'react';
 import { fetchAlerts, fetchDevices, fetchLatest, fetchSeries, type AlertEvent, type Device, type Point, type Reading } from '../../lib/data';
 import { RANGES } from '../../lib/config';
 import { buildEpisodes } from '../../lib/episodes';
-import { useLiveStream, type LiveState } from '../../lib/hooks';
+import type { LiveListener } from './Shell';
 import Readout from './Readout';
 import EpiChart from './EpiChart';
 import EpisodeList from './EpisodeList';
 
-const LIVE_LABEL: Record<LiveState, string> = {
-    live: 'Trực tiếp',
-    connecting: 'Đang kết nối…',
-    down: 'Mất kết nối máy chủ, đang thử lại',
-    offline: 'Không có kết nối mạng',
-};
-
-export default function Dashboard() {
+// Nội dung tab "Lịch sử" (dashboard v1); kết nối SSE và trạng thái kết nối do Shell lo
+export default function Dashboard({ reconnects, listener }: { reconnects: number; listener: RefObject<LiveListener | null> }) {
     const [devices, setDevices] = useState<Device[] | null>(null);
     const [selected, setSelected] = useState<string | null>(null);
     const [rangeId, setRangeId] = useState<string>('6h');
@@ -24,7 +17,6 @@ export default function Dashboard() {
     const [alerts, setAlerts] = useState<AlertEvent[]>([]);
     const [flash, setFlash] = useState<number | null>(null);
     const [loadError, setLoadError] = useState(false);
-    const [tick, setTick] = useState(0); // tăng lên để tải lại toàn bộ sau khi có kết nối trở lại
 
     const range = RANGES.find((r) => r.id === rangeId) ?? RANGES[1];
     const seriesKey = `${selected}:${rangeId}`;
@@ -40,12 +32,12 @@ export default function Dashboard() {
                 setSelected((s) => s ?? d[0]?.device_id ?? null);
             })
             .catch(() => {
-                if (!cancelled && tick === 0) setLoadError(true); // chỉ báo lỗi ở lần tải đầu
+                if (!cancelled) setLoadError(true); // chỉ hiện khi chưa từng tải được
             });
         return () => {
             cancelled = true;
         };
-    }, [tick]);
+    }, [reconnects]);
 
     // 2) Số đo mới nhất của thiết bị đang chọn (sau đó SSE sẽ cập nhật)
     useEffect(() => {
@@ -57,7 +49,7 @@ export default function Dashboard() {
         return () => {
             cancelled = true;
         };
-    }, [selected, tick]);
+    }, [selected, reconnects]);
 
     // 3) Chuỗi thời gian cho biểu đồ, làm mới mỗi 30 giây
     useEffect(() => {
@@ -79,10 +71,10 @@ export default function Dashboard() {
             cancelled = true;
             clearInterval(id);
         };
-    }, [selected, rangeId, tick]);
+    }, [selected, rangeId, reconnects]);
 
     // 4) Sự kiện trực tiếp
-    const live = useLiveStream((type, data) => {
+    listener.current = (type, data) => {
         if (type === 'telemetry') {
             setLatest((m) => ({ ...m, [data.device_id]: data }));
         } else if (type === 'status') {
@@ -93,22 +85,20 @@ export default function Dashboard() {
             setAlerts((list) => (list.some((e) => e.id === data.id) ? list : [data, ...list]));
             if (data.kind === 'alert_open') setFlash(Date.parse(data.time));
         }
-    });
-
-    // 5) Vừa có kết nối trở lại sau khi mất: đã bỏ lỡ sự kiện, tải lại mọi thứ
-    const wasDown = useRef(false);
-    useEffect(() => {
-        if (live === 'live' && wasDown.current) setTick((t) => t + 1);
-        if (live === 'down' || live === 'offline') wasDown.current = true;
-        else if (live === 'live') wasDown.current = false;
-    }, [live]);
+    };
+    useEffect(
+        () => () => {
+            listener.current = null; // rời tab: ngừng nghe
+        },
+        [listener],
+    );
 
     const episodes = useMemo(() => (selected ? buildEpisodes(alerts, selected) : []), [alerts, selected]);
     const active = episodes.length > 0 && episodes[episodes.length - 1].end === null;
     const current = selected ? latest[selected] : undefined;
     const series = seriesBox && seriesBox.key === seriesKey ? seriesBox.points : null;
 
-    if (loadError) return <p role="alert">Không tải được danh sách thiết bị. Kiểm tra kết nối rồi tải lại trang.</p>;
+    if (loadError && !devices) return <p role="alert">Không tải được danh sách thiết bị. Kiểm tra kết nối rồi tải lại trang.</p>;
     if (!devices) return <p>Đang tải dữ liệu…</p>;
     if (devices.length === 0) return <p>Chưa có thiết bị nào gửi dữ liệu. Khi ESP32 kết nối, thiết bị sẽ hiện ở đây.</p>;
 
@@ -125,14 +115,7 @@ export default function Dashboard() {
                         </button>
                     ))}
                 </div>
-                <p className="live" data-live={live}>{LIVE_LABEL[live]}</p>
             </div>
-
-            {(live === 'down' || live === 'offline') && (
-                <p className="banner" role="status">
-                    Số liệu có thể đã cũ. Trang sẽ tự cập nhật khi kết nối trở lại, bạn không cần tải lại.
-                </p>
-            )}
 
             <div className="field-layout">
                 <Readout reading={current} activeAlert={active} />

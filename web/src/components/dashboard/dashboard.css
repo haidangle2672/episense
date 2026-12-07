@@ -396,3 +396,94 @@
     background: var(--specimen);
     color: var(--amber-ink);
 }
+
+/* ---- Khung v2 ---- */
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.tabs a {
+    padding: 0.65rem 1rem;
+    color: var(--ink-soft);
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+    transition: color 0.2s, border-color 0.3s var(--ease);
+}
+
+.tabs a[aria-current='page'] {
+    color: var(--ink);
+    background: var(--specimen);
+    border-bottom-color: var(--eosin);
+    font-weight: 600;
+}
+
+.device-list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.device-list li {
+    display: grid;
+    grid-template-columns: minmax(9rem, 1fr) 9rem 12rem minmax(0, 2fr);
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--specimen);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+}
+
+@media (max-width: 52rem) {
+    .device-list li {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+}
+
+.device-list li[data-offline] {
+    background: transparent;
+    border: 1px dashed var(--muted);
+}
+
+.level-badge {
+    justify-self: start;
+    padding: 0.15rem 0.6rem;
+    border: 1px dashed var(--muted);
+    border-radius: 2px;
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.level-badge[data-level] {
+    border: 1px solid transparent;
+}
+
+.level-badge[data-level='1'] {
+    background: var(--lv1);
+    color: var(--lv1-ink);
+}
+
+.level-badge[data-level='2'] {
+    background: var(--lv2);
+    color: var(--lv2-ink);
+}
+
+.level-badge[data-level='3'] {
+    background: var(--lv3);
+    color: var(--lv3-ink);
+}
+
+.level-badge[data-level='4'] {
+    background: var(--lv4);
+    color: var(--lv4-ink);
+}
+
+.level-badge[data-level='5'] {
+    background: var(--lv5);
+    color: var(--lv5-ink);
+}

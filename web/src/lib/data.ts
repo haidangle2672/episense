@@ -1,4 +1,5 @@
 import { api } from './auth';
+import type { OverviewDevice, RulesConfig } from './overview';
 
 export type Device = { device_id: string; site: string; state: 'online' | 'offline'; updated_at: string };
 export type Reading = { time: string; site?: string; temp_c: number | null; hum_pct: number | null };
@@ -11,6 +12,8 @@ async function getJson<T>(path: string): Promise<T> {
     return r.json() as Promise<T>;
 }
 
+export const fetchOverview = () => getJson<OverviewDevice[]>('/api/v1/overview');
+export const fetchRules = () => getJson<RulesConfig>('/api/v1/config/rules');
 export const fetchDevices = () => getJson<Device[]>('/api/v1/devices');
 export const fetchAlerts = (limit = 100) => getJson<AlertEvent[]>(`/api/v1/alerts?limit=${limit}`);
 export const fetchLatest = (id: string) =>

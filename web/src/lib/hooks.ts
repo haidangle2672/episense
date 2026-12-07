@@ -55,7 +55,7 @@ export function useLiveStream(onEvent: (type: string, data: any) => void): LiveS
             source.onerror = () => {
                 if (es === source) fail(); // tự quản việc nối lại, không dựa vào cơ chế mặc định
             };
-            for (const type of ['telemetry', 'status', 'alert', 'ping']) {
+            for (const type of ['telemetry', 'status', 'alert', 'air_alert', 'ping']) {
                 source.addEventListener(type, (e) => {
                     lastMsg = Date.now();
                     if (type === 'ping') return;

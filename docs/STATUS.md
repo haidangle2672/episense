@@ -29,10 +29,10 @@
 Tiến độ bước con:
 - 3.5a `GET /api/v1/overview` — XONG, đã test trên máy dev.
 - 3.5b `GET /api/v1/config/rules` — XONG, đã test trên máy dev (unit test: `python api/test_levels.py`).
-- 3.5c-1 SSE: `telemetry` có `levels`, thêm event `air_alert` — code xong, test đạt trên DB tạm (`python api/test_realtime.py`); **chờ deploy và kiểm tra trên server**.
-- 3.5c-2 khung dashboard (tab bằng hash, một `EventSource`, danh sách tạm) — đề xuất đã duyệt, chưa làm.
+- 3.5c-1 SSE: `telemetry` có `levels`, thêm event `air_alert` — XONG, đã deploy và chạy trên server (`python api/test_realtime.py`).
+- 3.5c-2 khung dashboard (tab bằng hash, một `EventSource`, danh sách tạm) — code xong, build và test đạt (`web/test_overview.mjs`); **chờ kiểm tra với dữ liệu thật và deploy**.
 - 3.5d layout A, 3.5e lịch sử + cảnh báo — chưa làm.
-- Chưa xác nhận hai API mới trên production.
+- API `/overview`, `/config/rules` đã deploy cùng 3.5c-1.
 
 Quyết định của 3.5 (2026-12-07):
 - Web coi thiết bị là offline nếu `state=offline` **hoặc** có cảnh báo `offline` đang mở. Thiết bị offline vẫn trả số đo cũ kèm thời điểm.
