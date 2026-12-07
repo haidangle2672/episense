@@ -10,7 +10,7 @@ from fastapi.responses import StreamingResponse
 from app.realtime import Hub, poll_loop
 from pydantic import BaseModel, Field
 from app import auth
-from app.levels import build_overview
+from app.levels import EDGES, LEVEL_NAME, build_overview
 
 hub = Hub()
 
@@ -101,6 +101,17 @@ async def overview():
            WHERE kind = 'open'
            ORDER BY device_id, severity""", ())
     return build_overview(devs, open_alerts)
+
+
+@app.get("/api/v1/config/rules")
+async def config_rules():
+    # Trả luật thô: web tự áp "luật theo device_id ghi đè luật '*'" như alerter2
+    rules = await query(
+        """SELECT scope, metric, severity, open_at, clear_below, open_for_s, close_for_s
+           FROM alert_rules
+           WHERE enabled
+           ORDER BY scope, metric, open_at""", ())
+    return {"levels": {"names": LEVEL_NAME, "edges": EDGES}, "rules": rules}
 
 
 @app.get("/api/v1/devices/{device_id}/latest")

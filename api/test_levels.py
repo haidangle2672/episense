@@ -19,6 +19,7 @@ def row(**kw):
 class LevelsMatchAlerter(unittest.TestCase):
     def test_edges(self):
         self.assertEqual(levels.EDGES, rules.EDGES)
+        self.assertEqual(levels.LEVEL_NAME, rules.LEVEL_NAME)
         self.assertEqual(set(levels.ENS_METRICS), set(rules.METRICS))
 
     def test_level_of(self):

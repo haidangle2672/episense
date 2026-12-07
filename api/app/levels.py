@@ -1,11 +1,12 @@
 # api/app/levels.py
-"""Quy số đo về bậc 1..5 và dựng JSON cho /overview. Python thuần để test không cần FastAPI/DB."""
+"""Thang bậc 1..5 và dựng JSON cho /overview. Python thuần để test không cần FastAPI/DB."""
 
 # Bản sao của alerter2/rules.py (image api không import được alerter2/); test_levels.py giữ hai bản khớp nhau
 EDGES = {
     "tvoc_ppb": (65, 220, 650, 2200),
     "eco2_ppm": (600, 800, 1000, 1500),
 }
+LEVEL_NAME = {1: "Rất tốt", 2: "Tốt", 3: "Trung bình", 4: "Kém", 5: "Không lành mạnh"}
 ENS_METRICS = ("aqi", "tvoc_ppb", "eco2_ppm")
 
 
