@@ -10,13 +10,13 @@ export type Thresholds = { warn?: number; critical?: number };
 
 const finite = (v: number, fallback: number) => (Number.isFinite(v) ? v : fallback);
 
-// Trục tung của khí luôn chứa ngưỡng Chú ý, để thấy còn cách ngưỡng bao xa
-function domainFor(key: SeriesKey, warn = 0): [number | ((v: number) => number), number | ((v: number) => number)] {
-    if (key === 'aqi') return [1, 5];
+// Trục tung của khí luôn chứa cả hai ngưỡng và chừa chỗ phía trên cho nhãn của vạch cao nhất
+function domainFor(key: SeriesKey, { warn = 0, critical = 0 }: Thresholds): [number | ((v: number) => number), number | ((v: number) => number)] {
+    if (key === 'aqi') return [1, 5.4];
     if (key === 'hum_pct') return [0, 100];
     if (key === 'temp_c') return [(min) => Math.floor(finite(min, 1) - 1), (max) => Math.ceil(finite(max, 39) + 1)];
     const floor = key === 'eco2_ppm' ? 400 : 0;
-    return [floor, (max) => Math.ceil((Math.max(max, warn, floor + 100) * 1.1) / 100) * 100];
+    return [floor, (max) => Math.ceil((Math.max(max, warn, critical, floor + 100) * 1.1) / 100) * 100];
 }
 
 type TipProps = { active?: boolean; payload?: ReadonlyArray<{ payload?: unknown }>; label?: unknown; spec: ChartSpec; names: Record<string, string> };
@@ -64,7 +64,7 @@ function TrendChart({ spec, points, from, to, thresholds, areas, names, animate 
                 <span className="muted">{summary}</span>
             </figcaption>
             <div className="chart" role="img" aria-label={`Biểu đồ ${spec.title}: ${summary}`}>
-                <ResponsiveContainer width="100%" height={170}>
+                <ResponsiveContainer width="100%" height={240}>
                     <LineChart data={points} syncId="history" syncMethod="value" margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
                         <CartesianGrid stroke="var(--rule)" strokeDasharray="2 4" vertical={false} />
                         <XAxis
@@ -74,12 +74,17 @@ function TrendChart({ spec, points, from, to, thresholds, areas, names, animate 
                         />
                         <YAxis
                             width={48} tickLine={false} axisLine={false} stroke="var(--muted)"
-                            domain={domainFor(spec.key, thresholds.warn)}
+                            domain={domainFor(spec.key, thresholds)}
                             ticks={spec.key === 'aqi' ? [1, 2, 3, 4, 5] : undefined}
                         />
                         {spec.metric &&
                             areas.map((a) => (
-                                <ReferenceArea key={a.id} x1={a.x1} x2={a.x2} fill={a.type === 'critical' ? 'var(--lv5)' : 'var(--lv4)'} fillOpacity={0.14} stroke="none" />
+                                // Nguy hại có thêm viền đứt: không chỉ phân biệt bằng màu
+                                <ReferenceArea
+                                    key={a.id} x1={a.x1} x2={a.x2} fillOpacity={0.14}
+                                    fill={a.type === 'critical' ? 'var(--lv5)' : 'var(--lv4)'}
+                                    stroke={a.type === 'critical' ? 'var(--lv5)' : 'none'} strokeDasharray="4 3" strokeWidth={1.5}
+                                />
                             ))}
                         {thresholds.warn !== undefined && (
                             <ReferenceLine y={thresholds.warn} stroke="var(--lv4)" strokeDasharray="4 4"

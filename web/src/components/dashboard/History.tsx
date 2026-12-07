@@ -107,7 +107,13 @@ export default function History({ devices, config, reconnects, alertSeq }: Props
                 <div className="chart-empty">Chưa có số đo trong {range.label} gần nhất. Hãy thử khoảng thời gian dài hơn.</div>
             ) : (
                 <>
-                    <p className="muted">Nền tô màu: lúc đang có cảnh báo Chú ý hoặc Nguy hại. Đường đứt đoạn: không có số đo hợp lệ.</p>
+                    <ul className="legend" aria-label="Chú giải">
+                        <li><span className="swatch" data-type="warn" aria-hidden="true" />Đang cảnh báo Chú ý (nền màu)</li>
+                        <li><span className="swatch" data-type="critical" aria-hidden="true" />Đang cảnh báo Nguy hại (nền viền đứt)</li>
+                        <li><span className="rule" data-type="warn" aria-hidden="true" />Ngưỡng Chú ý (nét đứt)</li>
+                        <li><span className="rule" data-type="critical" aria-hidden="true" />Ngưỡng Nguy hại (nét liền)</li>
+                        <li>Đường bị ngắt: không có số đo hợp lệ</li>
+                    </ul>
                     {CHARTS.map((spec, i) => (
                         <TrendChart
                             key={spec.key} spec={spec} points={data.points} from={data.from} to={data.to} areas={data.areas}

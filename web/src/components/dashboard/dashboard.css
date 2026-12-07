@@ -1,3 +1,8 @@
+/* Trang dashboard rộng hơn trang công khai để biểu đồ có chỗ; đầu và chân trang nới theo cho thẳng mép */
+body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
+    max-width: 104rem;
+}
+
 .dash {
     display: grid;
     gap: 2.25rem;
@@ -88,6 +93,43 @@
     margin: 0;
 }
 
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ink-soft);
+    font-size: 0.875rem;
+}
+
+.legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.legend .swatch {
+    width: 1.4rem;
+    height: 0.9rem;
+    background: color-mix(in srgb, var(--lv4) 22%, transparent);
+}
+
+.legend .swatch[data-type='critical'] {
+    background: color-mix(in srgb, var(--lv5) 22%, transparent);
+    border: 1.5px dashed var(--lv5);
+}
+
+.legend .rule {
+    width: 1.4rem;
+    border-top: 2px dashed var(--lv4);
+}
+
+.legend .rule[data-type='critical'] {
+    border-top: 2px solid var(--lv5);
+}
+
 .history-controls {
     display: flex;
     flex-wrap: wrap;
@@ -137,7 +179,7 @@
 }
 
 .chart {
-    min-height: 170px;
+    min-height: 240px;
     padding: 0.5rem 0 0.25rem;
     background: var(--specimen);
     border-radius: 2px;
