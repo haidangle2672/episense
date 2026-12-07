@@ -1,8 +1,7 @@
 // Một ô "specimen" của layout A: đồng hồ AQI 5 cung, hai thanh bullet, nhiệt độ/độ ẩm, cảnh báo đang mở.
 import { formatAgo, formatDateTime } from '../../lib/format';
-import { ahtMissing, badgeOf, barPos, ensNote, isOffline, thresholdsFor, type AlertType, type OverviewDevice, type RulesConfig } from '../../lib/overview';
+import { ahtMissing, ALERT_LABEL, badgeOf, barPos, ensNote, isOffline, thresholdsFor, type OverviewDevice, type RulesConfig } from '../../lib/overview';
 
-const ALERT_LABEL: Record<AlertType, string> = { warn: 'Chú ý', critical: 'Nguy hại', offline: 'Mất kết nối', sensor: 'Lỗi cảm biến' };
 const BARS = [
     { metric: 'tvoc_ppb', label: 'TVOC', unit: 'ppb' },
     { metric: 'eco2_ppm', label: 'eCO2', unit: 'ppm' },

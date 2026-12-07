@@ -5,10 +5,9 @@ import { useAuth } from '../../lib/auth';
 import { fetchOverview, fetchRules } from '../../lib/data';
 import { useLiveStream, type LiveState } from '../../lib/hooks';
 import { applyLive, type OverviewDevice, type RulesConfig } from '../../lib/overview';
-import Dashboard from './Dashboard';
+import AlertList from './AlertList';
+import History from './History';
 import Overview from './Overview';
-
-export type LiveListener = (type: string, data: any) => void;
 
 const LIVE_LABEL: Record<LiveState, string> = {
     live: 'Trực tiếp',
@@ -34,7 +33,6 @@ export default function Shell() {
     const [failed, setFailed] = useState(false);
     const [reconnects, setReconnects] = useState(0);
     const [alertSeq, setAlertSeq] = useState(0);
-    const listener = useRef<LiveListener | null>(null); // tab Lịch sử nghe nhờ kết nối này
 
     useEffect(() => {
         const onHash = () => {
@@ -70,7 +68,6 @@ export default function Shell() {
     const live = useLiveStream((type, data) => {
         if (type === 'air_alert') setAlertSeq((n) => n + 1); // tải lại /overview thay vì tự ghép mở/đóng
         else if (type === 'telemetry' || type === 'status') setDevices((list) => list && applyLive(list, type, data));
-        listener.current?.(type, data);
     });
 
     // Vừa có kết nối trở lại sau khi mất: đã bỏ lỡ sự kiện, tải lại mọi thứ
@@ -103,17 +100,17 @@ export default function Shell() {
                 </p>
             )}
 
-            {tab === 'tong-quan' &&
-                (devices ? (
-                    <Overview devices={devices} config={config} />
-                ) : failed ? (
-                    <p role="alert">Không tải được dữ liệu tổng quan. Kiểm tra kết nối rồi tải lại trang.</p>
-                ) : (
-                    <p>Đang tải dữ liệu…</p>
-                ))}
-            {tab === 'lich-su' && <Dashboard reconnects={reconnects} listener={listener} />}
-            {tab === 'canh-bao' && <p className="muted">Danh sách cảnh báo mới làm ở bước sau. Các đợt cảnh báo cũ đang nằm ở tab Lịch sử.</p>}
-            {tab === 'nguoi-dung' && <p className="muted">Quản lý người dùng sẽ làm ở bước sau.</p>}
+            {tab === 'nguoi-dung' ? (
+                <p className="muted">Quản lý người dùng sẽ làm ở bước sau.</p>
+            ) : !devices ? (
+                failed ? <p role="alert">Không tải được dữ liệu. Kiểm tra kết nối rồi tải lại trang.</p> : <p>Đang tải dữ liệu…</p>
+            ) : tab === 'tong-quan' ? (
+                <Overview devices={devices} config={config} />
+            ) : tab === 'lich-su' ? (
+                <History devices={devices} config={config} reconnects={reconnects} alertSeq={alertSeq} />
+            ) : (
+                <AlertList devices={devices} reconnects={reconnects} alertSeq={alertSeq} />
+            )}
         </div>
     );
 }

@@ -66,6 +66,10 @@ Thang bậc (nguồn sự thật: `alerter2/rules.py`, hằng `EDGES` và hàm `
 
 `/config/rules`: trả các luật `enabled` trong `alert_rules` (scope, metric, severity, ngưỡng mở/đóng, thời gian duy trì), cùng bảng cạnh bậc ở trên, để web hiển thị đúng ngưỡng đang dùng. Chỉ đọc; việc sửa luật thuộc bước 3.6.
 
+`/air-alerts` (thêm ở 3.5e, cho tab Lịch sử và Cảnh báo): tham số `device_id` (tùy chọn), `hours`, `limit`; trả các đợt đã ghép
+`{id, device_id, type, opened_at, closed_at, detail}` từ `air_alert_events` với `shadow=false`; đợt còn mở luôn được trả.
+`/api/v1/alerts` (nhiệt độ, alerter cũ) còn ở API nhưng web không dùng nữa; gỡ cùng lúc gỡ service `alerter`.
+
 Dashboard v2:
 - Layout A: mỗi ô "specimen" có tên thiết bị, trạng thái online/offline, AQI dạng đồng hồ 5 cung, TVOC và eCO2 dạng thanh bullet có vạch ngưỡng, nhiệt độ/độ ẩm, nhãn cảnh báo đang mở.
 - Bảng màu 5 bậc, bậc 5 là tím `#7A1F5C`; màu bậc 1–4 do Claude Code đề xuất để tôi duyệt, đạt độ tương phản, và **không chỉ dựa vào màu** (luôn kèm chữ hoặc số bậc).

@@ -138,9 +138,9 @@ async def telemetry(
                   avg(temp_c)::float8 AS temp_c,
                   avg(hum_pct)::float8 AS hum_pct,
                   max(aqi)       FILTER (WHERE ens_valid = 0) AS aqi,
-                  avg(tvoc_ppb)::float8 FILTER (WHERE ens_valid = 0) AS tvoc_ppb,
+                  (avg(tvoc_ppb) FILTER (WHERE ens_valid = 0))::float8 AS tvoc_ppb,
                   max(tvoc_ppb)  FILTER (WHERE ens_valid = 0) AS tvoc_max,
-                  avg(eco2_ppm)::float8 FILTER (WHERE ens_valid = 0) AS eco2_ppm,
+                  (avg(eco2_ppm) FILTER (WHERE ens_valid = 0))::float8 AS eco2_ppm,
                   max(eco2_ppm)  FILTER (WHERE ens_valid = 0) AS eco2_max,
                   max(ens_valid) AS ens_valid
            FROM telemetry
@@ -156,6 +156,26 @@ async def alerts(device_id: str | None = Query(None, pattern=r"^[A-Za-z0-9_-]{1,
         "SELECT time, device_id, kind, detail FROM alert_events "
         "WHERE (%s::text IS NULL OR device_id = %s) "
         "ORDER BY time DESC LIMIT %s", (device_id, device_id, limit))
+
+@app.get("/api/v1/air-alerts")
+async def air_alerts(device_id: str | None = Query(None, pattern=r"^[A-Za-z0-9_-]{1,32}$"),
+                     hours: int = Query(168, ge=1, le=2160),
+                     limit: int = Query(100, ge=1, le=500)):
+    # Một đợt = từ 'open' đầu tiên tới 'close' kế tiếp của cùng (thiết bị, loại); sự kiện lặp bị bỏ.
+    # Trả đợt còn mở, và đợt đã đóng trong khoảng `hours`.
+    # shortcut: quét cả bảng air_alert_events, thêm retention hoặc lọc theo thời gian khi bảng lớn
+    return await query(
+        """SELECT id, device_id, severity AS type, time AS opened_at, closed_at, detail
+           FROM (SELECT *, lead(time) OVER (PARTITION BY device_id, severity ORDER BY time, id) AS closed_at
+                 FROM (SELECT id, time, device_id, severity, kind, detail,
+                              lag(kind) OVER (PARTITION BY device_id, severity ORDER BY time, id) AS prev_kind
+                       FROM air_alert_events
+                       WHERE shadow = false AND (%s::text IS NULL OR device_id = %s)) e
+                 WHERE kind IS DISTINCT FROM prev_kind) p
+           WHERE kind = 'open' AND (closed_at IS NULL OR closed_at > now() - %s * interval '1 hour')
+           ORDER BY (closed_at IS NOT NULL), time DESC
+           LIMIT %s""", (device_id, device_id, hours, limit))
+
 
 @app.get("/api/v1/stream")
 async def stream(request: Request):

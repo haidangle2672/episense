@@ -31,9 +31,11 @@ Tiến độ bước con:
 - 3.5b `GET /api/v1/config/rules` — XONG, đã test trên máy dev (unit test: `python api/test_levels.py`).
 - 3.5c-1 SSE: `telemetry` có `levels`, thêm event `air_alert` — XONG, đã deploy và chạy trên server (`python api/test_realtime.py`).
 - 3.5c-2 khung dashboard (tab bằng hash, một `EventSource`, danh sách tạm) — XONG, đã chạy được (`web/test_overview.mjs`).
-- 3.5d layout A (bốn ô "specimen") — code xong, test và build đạt, đã chụp thử với API giả; **chờ kiểm tra với dữ liệu thật và deploy**.
+- 3.5d layout A (bốn ô "specimen") — XONG, đã chạy được.
   Thanh TVOC/eCO2 chia 5 đoạn bằng nhau theo bậc (không tỉ lệ tuyến tính), đoạn bậc 5 kết thúc ở gấp đôi cạnh cuối.
-- 3.5e lịch sử + cảnh báo — chưa làm.
+- 3.5e lịch sử (5 biểu đồ) + danh sách cảnh báo (`GET /api/v1/air-alerts`) — code xong, test và build đạt (`web/test_history.mjs`,
+  `api/test_sql.py`); **chờ kiểm tra với dữ liệu thật và deploy (phải build lại cả `api` và web)**.
+  Đã sửa lỗi cú pháp SQL làm `/devices/{id}/telemetry` luôn lỗi. Bỏ giao diện nhiệt độ cũ trên web.
 - API `/overview`, `/config/rules` đã deploy cùng 3.5c-1.
 
 Quyết định của 3.5 (2026-12-07):
@@ -43,7 +45,7 @@ Quyết định của 3.5 (2026-12-07):
 - Hàm tính bậc chép sang `api/app/levels.py`, test giữ khớp `alerter2/rules.py`.
 - `/config/rules` trả luật thô; web tự áp "luật theo `device_id` ghi đè luật `*`".
 - SSE bổ sung `levels` và event `air_alert` ở 3.5c (giữ event `alert` cũ).
-- 3.5e cần thêm API đọc `air_alert_events` (chưa có trong đặc tả).
+- Web lấy cảnh báo từ `/api/v1/air-alerts`; nhật ký nhiệt độ cũ (`alert_events`) chỉ còn xem trong DB/Grafana.
 - Màu bậc 1→5, nền sáng: `#2A669F` `#1B9579` `#B17000` `#AF2B25` `#7A1F5C` (chữ trên nhãn: trắng, `#0C1226`, `#0C1226`, trắng, trắng).
 - Màu bậc 1→5, nền tối: `#47B7F1` `#41EDC2` `#F2CA1B` `#F98662` `#C35C9B` (chữ trên nhãn: `#0C1226`). Nhãn luôn kèm số và tên bậc.
 

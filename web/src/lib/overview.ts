@@ -29,6 +29,8 @@ export type RulesConfig = {
     rules: { scope: string; metric: Metric; severity: 'warn' | 'critical'; open_at: number; clear_below: number; open_for_s: number; close_for_s: number }[];
 };
 
+export const ALERT_LABEL: Record<AlertType, string> = { warn: 'Chú ý', critical: 'Nguy hại', offline: 'Mất kết nối', sensor: 'Lỗi cảm biến' };
+
 export const isOffline = (d: OverviewDevice) => d.state === 'offline' || d.open_alerts.some((a) => a.type === 'offline');
 
 /** Ghép sự kiện SSE `telemetry` / `status` vào danh sách của /overview. */
