@@ -10,6 +10,7 @@ from fastapi.responses import StreamingResponse
 from app.realtime import Hub, poll_loop
 from pydantic import BaseModel, Field
 from app import auth
+from app.levels import build_overview
 
 hub = Hub()
 
@@ -73,6 +74,33 @@ async def devices(include_retired: bool = False):
            WHERE d.retired_at IS NULL OR %s
            ORDER BY (d.retired_at IS NOT NULL), COALESCE(d.device_id, s.device_id)""",
         (include_retired,))
+
+
+@app.get("/api/v1/overview")
+async def overview():
+    devs = await query(
+        """SELECT d.device_id, d.display_name, d.kind, d.site,
+                  COALESCE(s.state, 'unknown') AS state,
+                  CASE WHEN d.maintenance_until > now() THEN d.maintenance_until END AS maintenance_until,
+                  t.received_at AS last_seen,
+                  t.time, t.temp_c, t.hum_pct, t.aqi, t.tvoc_ppb, t.eco2_ppm, t.ens_valid, t.sens
+           FROM devices d
+           LEFT JOIN device_status s ON s.device_id = d.device_id
+           LEFT JOIN LATERAL (
+               SELECT * FROM telemetry WHERE device_id = d.device_id ORDER BY time DESC LIMIT 1
+           ) t ON true
+           WHERE d.retired_at IS NULL
+           ORDER BY d.device_id""", ())
+    # Đang mở = sự kiện thật (không shadow) cuối cùng của mỗi (thiết bị, loại) là 'open'
+    open_alerts = await query(
+        """SELECT device_id, severity AS type, time AS opened_at
+           FROM (SELECT DISTINCT ON (device_id, severity) device_id, severity, kind, time
+                 FROM air_alert_events
+                 WHERE shadow = false
+                 ORDER BY device_id, severity, time DESC, id DESC) e
+           WHERE kind = 'open'
+           ORDER BY device_id, severity""", ())
+    return build_overview(devs, open_alerts)
 
 
 @app.get("/api/v1/devices/{device_id}/latest")
