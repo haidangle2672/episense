@@ -1,14 +1,15 @@
-# Smoke test: chạy mọi câu SQL đọc dữ liệu của API trên DB thật (chỉ đọc, role api_ro).
+# Smoke test: chạy mọi câu SQL đọc dữ liệu của API trên DB thật (không ghi gì), và thử đăng nhập DB bằng api_rw.
 # Chạy trong container api đang chạy:
 #   PowerShell: Get-Content -Raw api/test_sql.py | docker compose exec -T api python -
 #   bash:       docker compose exec -T api python - < api/test_sql.py
 import asyncio
 
-from app import main
+from app import admin, main
 
 
 async def run():
     await main.pool.open()
+    await main.rw_pool.open()
     try:
         await main.devices(include_retired=True)
         await main.overview()
@@ -21,9 +22,16 @@ async def run():
             await main.latest(device_id="node-01")
         except main.HTTPException:
             pass  # DB chưa có số đo của node-01: câu SQL vẫn chạy được
+        await admin.list_users()
+        await admin.list_rules()
+        await admin.list_audit(limit=1)
+        await main.query("SELECT session_version FROM app_users LIMIT 1", ())
+        async with main.rw_pool.connection(timeout=5) as conn:
+            await conn.execute("SELECT 1 FROM app_users LIMIT 1")
         print("SQL OK")
     finally:
         await main.pool.close()
+        await main.rw_pool.close()
 
 
 asyncio.run(run())

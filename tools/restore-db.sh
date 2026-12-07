@@ -36,7 +36,7 @@ echo "[4/6] Hoàn tất TimescaleDB"
 sql episense "SELECT timescaledb_post_restore()" >/dev/null
 
 echo "[5/6] Cấp lại quyền kết nối (quyền mức DB không nằm trong bản sao lưu)"
-for r in alerter grafana_ro api_ro; do sql episense "GRANT CONNECT ON DATABASE episense TO $r" >/dev/null; done
+for r in alerter grafana_ro api_ro api_rw; do sql episense "GRANT CONNECT ON DATABASE episense TO $r" >/dev/null; done
 
 echo "[6/6] Kiểm tra số dòng"
 for t in telemetry device_status alert_events app_users; do

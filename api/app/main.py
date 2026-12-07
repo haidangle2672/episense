@@ -1,42 +1,31 @@
 # api/app/main.py
-import os
 import asyncio
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Path, Query, Request, Depends, Response
-from psycopg.rows import dict_row
-from psycopg_pool import AsyncConnectionPool
 from fastapi.responses import StreamingResponse
 from app.realtime import Hub, poll_loop
 from pydantic import BaseModel, Field
-from app import auth
+from app import admin, auth
+from app.db import pool, query, rw_pool
 from app.levels import EDGES, LEVEL_NAME, build_overview
+from app.policy import PERMS
 
 hub = Hub()
 
 DEVICE_ID = Path(pattern=r"^[A-Za-z0-9_-]{1,32}$")  # whitelist ký tự
 MAX_POINTS = 2000                                    # trần số điểm mỗi lần trả về
 
-pool = AsyncConnectionPool(
-    conninfo="",
-    kwargs=dict(
-        host=os.environ.get("DB_HOST", "db"),
-        dbname=os.environ["DB_NAME"],
-        user=os.environ["API_DB_USER"],
-        password=os.environ["API_DB_PASS"],
-        row_factory=dict_row,
-    ),
-    min_size=1, max_size=5, open=False,
-)
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await pool.open()
+    await rw_pool.open()
     task = asyncio.create_task(poll_loop(query, hub))   # 1 vòng poll chung
     yield
     task.cancel()
     await pool.close()
+    await rw_pool.close()
 
 
 app = FastAPI(
@@ -46,10 +35,8 @@ app = FastAPI(
 )
 
 
-async def query(sql: str, params: tuple):
-    async with pool.connection() as conn:
-        cur = await conn.execute(sql, params)
-        return await cur.fetchall()
+app.state.query = query          # auth.require_user dùng để đối chiếu phiên với DB
+app.include_router(admin.router)
 
 
 @app.get("/healthz")
@@ -184,11 +171,16 @@ async def stream(request: Request):
         raise HTTPException(503, "quá nhiều client")
 
     async def gen():
+        checked = time.monotonic()
         try:
             yield "retry: 3000\n\n"              # trình duyệt tự nối lại sau 3 giây
             for msg in hub.snapshot_messages():  # client mới vào có số liệu ngay
                 yield msg
             while True:
+                if time.monotonic() - checked >= 30:  # phiên bị thu hồi hoặc hết hạn thì cắt luồng
+                    checked = time.monotonic()
+                    if await auth.current_user(auth.read_session(request), query) is None:
+                        break
                 try:
                     yield await asyncio.wait_for(q.get(), timeout=15)
                 except asyncio.TimeoutError:
@@ -214,7 +206,7 @@ async def login(body: LoginIn, request: Request, response: Response):
     if auth.is_blocked(ip, username):
         raise HTTPException(429, "thu lai sau")
     rows = await query(
-        "SELECT username, password_hash, role FROM app_users WHERE username = %s", (username,))
+        "SELECT username, password_hash, role, session_version FROM app_users WHERE username = %s", (username,))
     row = rows[0] if rows else None
     ok = await asyncio.to_thread(
         auth.verify_password, row["password_hash"] if row else None, body.password)
@@ -223,7 +215,7 @@ async def login(body: LoginIn, request: Request, response: Response):
         raise HTTPException(401, "sai ten dang nhap hoac mat khau")   # thông báo chung, không lộ user có tồn tại
     auth.record_success(ip, username)
     response.set_cookie(
-        auth.COOKIE, auth.make_token(row["username"], row["role"]),
+        auth.COOKIE, auth.make_token(row["username"], row["session_version"]),
         max_age=auth.TTL_S, httponly=True, secure=True, samesite="lax", path="/")
     return {"user": row["username"], "role": row["role"]}
 
@@ -234,4 +226,5 @@ async def logout(response: Response):
 
 @app.get("/api/v1/auth/me")
 async def me(request: Request):
-    return {"user": request.state.user["u"], "role": request.state.user["r"]}
+    user = request.state.user
+    return {"user": user["u"], "role": user["r"], "perms": sorted(PERMS.get(user["r"], ())), "csrf": user["c"]}

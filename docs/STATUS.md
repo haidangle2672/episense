@@ -7,7 +7,7 @@
 - Production: server mới (Debian 13, user `danglh`, `~/episense`), IP tĩnh. https://episense.io.vn, grafana.episense.io.vn và `/api` hoạt động.
 - Cổng **8883** đã mở từ Internet; ESP32 kết nối được tới MQTT broker (TLS).
 - Services: mosquitto, db, ingestor, grafana, alerter (cũ, sắp tắt), alerter2, api, caddy.
-- DB migration đã áp dụng đến `007` (005 air quality + devices, 006 alert_rules + air_alert_events, 007 health alerts).
+- DB migration đã áp dụng đến `007` (005 air quality + devices, 006 alert_rules + air_alert_events, 007 health alerts); `008` (quản lý user) chưa áp dụng.
 - Thiết bị: `node-01..03` (Phòng 1–3, gửi 15 s), `robot-01` (gửi 2 s), payload v2.
 
 ## Đã xong và đã test đạt
@@ -21,22 +21,13 @@
 - Bước tiếp theo là **3.5**.
 
 ## Bước đang làm
-**3.5 — API `/overview`, `/config/rules` và dashboard v2 (layout A: bốn ô "specimen")**
-- API `/overview`: tổng quan từng thiết bị (giá trị hiện tại, bậc AQI/TVOC/eCO2, online/offline, lỗi cảm biến, cảnh báo đang mở).
-- API `/config/rules`: đọc luật từ `alert_rules` (chỉ đọc; sửa luật nằm ở bước quản lý user/admin).
-- Dashboard v2 theo layout A, bảng màu 5 bậc, tab điều hướng; tab quản lý user chỉ admin thấy (làm ở bước sau).
+**3.6 — quản lý user, backend** (đặc tả trong ROADMAP)
+- Code xong, test đạt trên DB tạm (`bash tools/test-admin.sh`, `python api/test_policy.py`).
+- **Chờ áp dụng trên máy dev rồi server, đúng thứ tự:** thêm `API_RW_DB_PASS` vào `.env` → `docker compose up -d db` →
+  chạy `008_user_admin.sh` → `docker compose up -d --build api`. Build `api` trước khi chạy 008 thì mọi request đều lỗi.
+- Sau khi áp dụng, mọi người phải đăng nhập lại một lần (cookie cũ bị từ chối). Web chưa cần build lại.
 
-Tiến độ bước con:
-- 3.5a `GET /api/v1/overview` — XONG, đã test trên máy dev.
-- 3.5b `GET /api/v1/config/rules` — XONG, đã test trên máy dev (unit test: `python api/test_levels.py`).
-- 3.5c-1 SSE: `telemetry` có `levels`, thêm event `air_alert` — XONG, đã deploy và chạy trên server (`python api/test_realtime.py`).
-- 3.5c-2 khung dashboard (tab bằng hash, một `EventSource`, danh sách tạm) — XONG, đã chạy được (`web/test_overview.mjs`).
-- 3.5d layout A (bốn ô "specimen") — XONG, đã chạy được.
-  Thanh TVOC/eCO2 chia 5 đoạn bằng nhau theo bậc (không tỉ lệ tuyến tính), đoạn bậc 5 kết thúc ở gấp đôi cạnh cuối.
-- 3.5e lịch sử (5 biểu đồ) + danh sách cảnh báo (`GET /api/v1/air-alerts`) — code xong, test và build đạt (`web/test_history.mjs`,
-  `api/test_sql.py`); **chờ kiểm tra với dữ liệu thật và deploy (phải build lại cả `api` và web)**.
-  Đã sửa lỗi cú pháp SQL làm `/devices/{id}/telemetry` luôn lỗi. Bỏ giao diện nhiệt độ cũ trên web.
-- API `/overview`, `/config/rules` đã deploy cùng 3.5c-1.
+3.5 — XONG (API `/overview`, `/config/rules`, `/air-alerts`; dashboard: Tổng quan, Lịch sử, Cảnh báo).
 
 Quyết định của 3.5 (2026-12-07):
 - Web coi thiết bị là offline nếu `state=offline` **hoặc** có cảnh báo `offline` đang mở. Thiết bị offline vẫn trả số đo cũ kèm thời điểm.
@@ -50,7 +41,7 @@ Quyết định của 3.5 (2026-12-07):
 - Màu bậc 1→5, nền tối: `#47B7F1` `#41EDC2` `#F2CA1B` `#F98662` `#C35C9B` (chữ trên nhãn: `#0C1226`). Nhãn luôn kèm số và tên bậc.
 
 ## Bước tiếp theo (dự kiến, theo thứ tự)
-- Quản lý user: backend (role ghi DB riêng, CSRF, `session_version`, `audit_log`, quyền admin/operator/viewer) rồi giao diện tab admin.
+- 3.7 giao diện tab quản trị (chỉ admin thấy).
 - Robot `robot-01`: pose, patrol runs, bản đồ ROS (PNG + YAML).
 - Tích hợp và rà soát toàn hệ thống.
 - 2.7 monitoring / CI-CD / ADR / test, rồi 2.6 chatbot AI (tool read-only).

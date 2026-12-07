@@ -32,8 +32,8 @@ Các bước:
 - 3.2 migration 005 (cột AQI/TVOC/eCO2, bảng `devices`) + ingestor v2 + API trả trường mới — XONG
 - 3.3 alerter2: luật AQI/TVOC/eCO2 trong DB (`alert_rules`), shadow mode — XONG, đã test
 - 3.4 alerter2: cảnh báo health (offline, lỗi cảm biến) — XONG, đã test
-- 3.5 API `/overview`, `/config/rules` và dashboard v2 (layout A) — **ĐANG LÀM** (đặc tả ở mục dưới)
-- 3.6 quản lý user, backend: role ghi DB riêng (tách `api_ro`), CSRF, `session_version`, `audit_log`, quyền admin/operator/viewer, sửa luật cảnh báo
+- 3.5 API `/overview`, `/config/rules` và dashboard v2 (layout A) — XONG (đặc tả ở mục dưới)
+- 3.6 quản lý user, backend: role ghi DB riêng (tách `api_ro`), CSRF, `session_version`, `audit_log`, quyền admin/operator/viewer, sửa luật cảnh báo — **ĐANG LÀM** (đặc tả ở mục dưới)
 - 3.7 giao diện tab quản trị (chỉ admin thấy)
 - 3.8 robot `robot-01`: pose, patrol runs, bản đồ ROS (PNG + YAML)
 - 3.9 tích hợp và rà soát toàn hệ thống
@@ -77,6 +77,16 @@ Dashboard v2:
 - Dữ liệu: tải ban đầu bằng `/overview`, cập nhật realtime bằng SSE `/api/v1/stream` sẵn có. Ô thiết bị offline hoặc mất cảm biến phải nhìn ra ngay.
 
 Xong bước 3.5 khi: hai API trả đúng và có test; dashboard hiển thị cả 4 thiết bị đúng bậc/màu; thử thiết bị offline và `ens_valid` ≠ 0 hiển thị đúng; build web bằng `tools/build-web.sh` không lỗi; docs/STATUS.md được cập nhật.
+
+### Đặc tả bước 3.6 (backend quản lý user)
+- DB (migration `008_user_admin.sh`): role `operator`; cột `app_users.session_version` (lấy từ sequence chung); bảng `audit_log`
+  chỉ thêm; role `api_rw` (ghi `app_users`, sửa một số cột `alert_rules`, thêm `audit_log`). `api_ro` vẫn chỉ đọc.
+- Quyền (cấm mặc định, nguồn sự thật `api/app/policy.py`): viewer chỉ đọc; operator thêm `rules:write`; admin thêm `users:manage`, `audit:read`.
+- Phiên: cookie không chứa role; mỗi request đối chiếu `session_version` và đọc role từ DB; SSE kiểm lại mỗi 30 giây.
+- CSRF: mọi request không phải GET/HEAD/OPTIONS (trừ login, logout) phải có header `X-CSRF-Token` lấy từ `/api/v1/auth/me`.
+- Endpoint: `GET|POST /api/v1/admin/users`, `PATCH|DELETE /api/v1/admin/users/{username}`, `GET /api/v1/admin/rules`,
+  `PATCH /api/v1/admin/rules/{id}`, `GET /api/v1/admin/audit`.
+- Chưa có (làm khi cần): tự đổi mật khẩu của mình, thêm/xóa luật riêng theo thiết bị, ghi nhật ký đăng nhập.
 
 ## Ngoài phạm vi hiện tại (đừng tự làm khi chưa được yêu cầu)
 Đổi stack (vd. bỏ MQTT sang HTTP, bỏ TimescaleDB, đổi Astro sang Next.js), Kubernetes, app mobile, thanh toán.

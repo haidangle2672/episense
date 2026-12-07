@@ -1,18 +1,25 @@
 # api/app/auth.py
 import os
+import secrets
 import time
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from fastapi import HTTPException, Request
+from fastapi import Depends, HTTPException, Request
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
+from app.policy import allowed
+
 SECRET = os.environ["SESSION_SECRET"]
+# Khóa rỗng/ngắn vẫn ký được cookie mà không báo lỗi gì, nên phải tự chặn: thà không khởi động
+if len(SECRET) < 32:
+    raise RuntimeError("SESSION_SECRET phai dai it nhat 32 ky tu (tao bang secrets.token_hex(32))")
 TTL_S = int(os.environ.get("SESSION_TTL_S", 12 * 3600))   # phiên sống 12 giờ
 COOKIE = "__Host-episense_session"    # tiền tố __Host-: bắt buộc Secure + Path=/ + không Domain
 
 # Chỉ những đường dẫn này không cần đăng nhập
 PUBLIC_PATHS = {"/healthz", "/api/v1/auth/login", "/api/v1/auth/logout"}
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 _ph = PasswordHasher()
 _ser = URLSafeTimedSerializer(SECRET, salt="episense-session-v1")
@@ -28,8 +35,14 @@ def verify_password(stored_hash, password) -> bool:
         return False
 
 
-def make_token(username: str, role: str) -> str:
-    return _ser.dumps({"u": username, "r": role})
+def hash_password(password: str) -> str:
+    """Chạy trong thread."""
+    return _ph.hash(password)
+
+
+def make_token(username: str, version: int) -> str:
+    # Không ghi role vào cookie: role đọc từ DB mỗi request. "c" là CSRF token của riêng phiên này.
+    return _ser.dumps({"u": username, "v": version, "c": secrets.token_urlsafe(24)})
 
 
 def read_session(request: Request):
@@ -40,17 +53,39 @@ def read_session(request: Request):
         data = _ser.loads(token, max_age=TTL_S)   # sai chữ ký hoặc hết hạn thì BadSignature
     except BadSignature:
         return None
-    return data if isinstance(data, dict) and "u" in data else None
+    return data if isinstance(data, dict) and {"u", "v", "c"} <= data.keys() else None
+
+
+async def current_user(session, query):
+    """Đối chiếu phiên với DB: user bị xóa, đổi role hoặc đổi mật khẩu thì phiên cũ hết hiệu lực ngay."""
+    if session is None:
+        return None
+    rows = await query("SELECT role, session_version FROM app_users WHERE username = %s", (session["u"],))
+    if not rows or rows[0]["session_version"] != session["v"]:
+        return None
+    return {**session, "r": rows[0]["role"]}
 
 
 async def require_user(request: Request):
-    """Dependency toàn cục: deny by default."""
+    """Dependency toàn cục: deny by default. Mọi request thay đổi dữ liệu phải kèm CSRF token."""
     if request.url.path in PUBLIC_PATHS:
         return
-    session = read_session(request)
-    if session is None:
+    user = await current_user(read_session(request), request.app.state.query)
+    if user is None:
         raise HTTPException(status_code=401, detail="not authenticated")
-    request.state.user = session
+    if request.method not in SAFE_METHODS:
+        sent = request.headers.get("x-csrf-token", "")
+        if not secrets.compare_digest(sent.encode(), user["c"].encode()):
+            raise HTTPException(status_code=403, detail="csrf")
+    request.state.user = user
+
+
+def require(perm: str):
+    """Dependency cho từng route: kiểm quyền theo role (chạy sau require_user)."""
+    async def check(request: Request):
+        if not allowed(request.state.user["r"], perm):
+            raise HTTPException(status_code=403, detail="forbidden")
+    return Depends(check)
 
 
 # ---- Giới hạn đăng nhập sai (trong RAM, 1 worker) ----

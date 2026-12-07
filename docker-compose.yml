@@ -31,6 +31,7 @@ services:
       ALERTER_DB_PASSWORD: ${ALERTER_DB_PASSWORD} # mới
       GRAFANA_DB_PASSWORD: ${GRAFANA_DB_PASSWORD} # mới
       API_DB_PASS: ${API_DB_PASS} # mới
+      API_RW_DB_PASS: ${API_RW_DB_PASS} # 008_user_admin.sh
     volumes:
       - episense-pgdata:/var/lib/postgresql/data
       - ./db/init:/docker-entrypoint-initdb.d:ro
@@ -165,6 +166,8 @@ services:
       DB_NAME: episense
       API_DB_USER: api_ro
       API_DB_PASS: ${API_DB_PASS}
+      API_RW_DB_USER: api_rw # chỉ dùng cho thao tác quản trị
+      API_RW_DB_PASS: ${API_RW_DB_PASS}
       SESSION_SECRET: ${SESSION_SECRET} # mới
     ports:
       - "127.0.0.1:8000:8000" # CHỈ localhost, không mở ra LAN/Internet
