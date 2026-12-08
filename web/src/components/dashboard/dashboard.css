@@ -592,3 +592,95 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
     background: var(--lv5);
     color: var(--lv5-ink);
 }
+
+/* ---- Quản trị ---- */
+.admin {
+    display: grid;
+    gap: 1.75rem;
+}
+
+.admin > p {
+    margin: 0;
+}
+
+.admin h2 {
+    margin: 0 0 0.75rem;
+}
+
+.admin-message[role='status'] {
+    padding: 0.6rem 1rem;
+    max-width: none;
+    border-left: 3px solid var(--agar);
+    background: var(--specimen);
+    color: var(--agar-ink);
+}
+
+.admin select,
+.admin input[type='number'],
+.admin input[type='password'],
+.admin input[name='username'] {
+    font: inherit;
+    color: inherit;
+    background: var(--specimen);
+    border: 1px solid var(--rule);
+    border-bottom-color: var(--ink-soft);
+    border-radius: 2px;
+    padding: 0.4rem 0.6rem;
+}
+
+.admin button {
+    padding: 0.35rem 0.8rem;
+    font-size: 0.9rem;
+}
+
+.admin-inline {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.admin-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 1rem;
+}
+
+.admin-form label {
+    display: grid;
+    gap: 0.3rem;
+    font-weight: 500;
+}
+
+.admin .episodes td:first-child {
+    border-left: 0;
+}
+
+.rules input[type='number'] {
+    width: 6.5rem;
+}
+
+.rules input[type='checkbox'] {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.rules tbody th {
+    border-left: 4px solid var(--lv4);
+    white-space: nowrap;
+}
+
+.rules tbody tr[data-type='critical'] th {
+    border-left-color: var(--lv5);
+}
+
+.rules th small {
+    display: block;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.rules td:last-child {
+    min-width: 13rem;
+}

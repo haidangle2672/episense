@@ -1,6 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
-export type User = { user: string; role: 'admin' | 'operator' | 'viewer' };
+export type Role = 'admin' | 'operator' | 'viewer';
+// perms chỉ dùng để ẩn/hiện giao diện, server vẫn tự kiểm; csrf là token của riêng phiên này
+export type User = { user: string; role: Role; perms: string[]; csrf: string };
 export type AuthState =
     | { status: 'loading' }
     | { status: 'anonymous' }
@@ -44,7 +46,10 @@ export function refresh(): Promise<void> {
 
 /** fetch dùng cho mọi lời gọi API: gặp 401 thì đánh dấu phiên đã hết. */
 export async function api(path: string, init: RequestInit = {}): Promise<Response> {
-    const r = await fetch(path, { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(15000), ...init });
+    const headers = new Headers(init.headers);
+    // API từ chối mọi request thay đổi dữ liệu nếu thiếu token này
+    if (init.method && init.method !== 'GET' && state.status === 'authenticated') headers.set('X-CSRF-Token', state.user.csrf);
+    const r = await fetch(path, { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(15000), ...init, headers });
     if (r.status === 401) set({ status: 'anonymous' });
     return r;
 }

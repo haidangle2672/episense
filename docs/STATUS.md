@@ -1,7 +1,7 @@
 # EpiSense — Trạng thái hiện tại
 
 > Cập nhật file này sau mỗi bước xong (Claude đề xuất nội dung, tôi duyệt rồi commit).
-> Cập nhật lần cuối: 2026-12-07
+> Cập nhật lần cuối: 2026-12-08
 
 ## Đang chạy
 - Production: server mới (Debian 13, user `danglh`, `~/episense`), IP tĩnh. https://episense.io.vn, grafana.episense.io.vn và `/api` hoạt động.
@@ -21,11 +21,13 @@
 - Bước tiếp theo là **3.5**.
 
 ## Bước đang làm
-**3.6 — quản lý user, backend** (đặc tả trong ROADMAP)
-- Code xong, test đạt trên DB tạm (`bash tools/test-admin.sh`, `python api/test_policy.py`).
-- **Chờ áp dụng trên máy dev rồi server, đúng thứ tự:** thêm `API_RW_DB_PASS` vào `.env` → `docker compose up -d db` →
-  chạy `008_user_admin.sh` → `docker compose up -d --build api`. Build `api` trước khi chạy 008 thì mọi request đều lỗi.
-- Sau khi áp dụng, mọi người phải đăng nhập lại một lần (cookie cũ bị từ chối). Web chưa cần build lại.
+**3.7 — giao diện tab quản trị**
+- Tab "Người dùng" (admin: tạo, đổi vai trò, đặt lại mật khẩu, xóa, nhật ký) và tab "Luật cảnh báo" (admin, operator).
+  Tab hiện theo `perms` của `/api/v1/auth/me`.
+- Code xong; `web/test_admin.mjs`, build, và bấm thử trên API thật + DB tạm đều đạt.
+- **Chờ kiểm tra và deploy.** Server phải chạy 3.6 (migration 008 + `api` mới) trước khi build web mới.
+
+3.6 — XONG, đã chạy được (`bash tools/test-admin.sh`, `python api/test_policy.py`).
 
 3.5 — XONG (API `/overview`, `/config/rules`, `/air-alerts`; dashboard: Tổng quan, Lịch sử, Cảnh báo).
 
@@ -41,7 +43,6 @@ Quyết định của 3.5 (2026-12-07):
 - Màu bậc 1→5, nền tối: `#47B7F1` `#41EDC2` `#F2CA1B` `#F98662` `#C35C9B` (chữ trên nhãn: `#0C1226`). Nhãn luôn kèm số và tên bậc.
 
 ## Bước tiếp theo (dự kiến, theo thứ tự)
-- 3.7 giao diện tab quản trị (chỉ admin thấy).
 - Robot `robot-01`: pose, patrol runs, bản đồ ROS (PNG + YAML).
 - Tích hợp và rà soát toàn hệ thống.
 - 2.7 monitoring / CI-CD / ADR / test, rồi 2.6 chatbot AI (tool read-only).

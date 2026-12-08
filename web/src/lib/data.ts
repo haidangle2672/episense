@@ -1,4 +1,5 @@
-import { api } from './auth';
+import { errorText, type AdminRule, type AdminUser, type AuditEntry } from './admin';
+import { api, refresh } from './auth';
 import { toPoints, type AirAlert, type SeriesRow } from './history';
 import type { OverviewDevice, RulesConfig } from './overview';
 
@@ -19,3 +20,23 @@ export const fetchSeries = async (id: string, hours: number, bucketS: number) =>
 
 export const fetchAirAlerts = (hours: number, deviceId?: string) =>
     getJson<AirAlert[]>(`/api/v1/air-alerts?hours=${hours}&limit=200${deviceId ? `&device_id=${encodeURIComponent(deviceId)}` : ''}`);
+
+// ---- Quản trị ----
+export const fetchUsers = () => getJson<AdminUser[]>('/api/v1/admin/users');
+export const fetchAdminRules = () => getJson<AdminRule[]>('/api/v1/admin/rules');
+export const fetchAudit = () => getJson<AuditEntry[]>('/api/v1/admin/audit?limit=100');
+
+/** Gọi API thay đổi dữ liệu; lỗi thì ném Error mang câu đọc được. */
+export async function send(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: object): Promise<void> {
+    let r: Response;
+    try {
+        r = await api(path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
+    } catch {
+        // không biết server đã nhận hay chưa: bảo người dùng xem lại thay vì bấm tiếp
+        throw new Error('Mất kết nối khi gửi. Tải lại danh sách để xem thay đổi đã được lưu chưa.');
+    }
+    if (r.ok) return;
+    const detail = (await r.json().catch(() => null))?.detail;
+    if (detail === 'csrf') void refresh(); // đăng nhập lại ở tab khác: lấy token mới, không tự gửi lại
+    throw new Error(errorText(r.status, detail));
+}

@@ -33,8 +33,8 @@ Các bước:
 - 3.3 alerter2: luật AQI/TVOC/eCO2 trong DB (`alert_rules`), shadow mode — XONG, đã test
 - 3.4 alerter2: cảnh báo health (offline, lỗi cảm biến) — XONG, đã test
 - 3.5 API `/overview`, `/config/rules` và dashboard v2 (layout A) — XONG (đặc tả ở mục dưới)
-- 3.6 quản lý user, backend: role ghi DB riêng (tách `api_ro`), CSRF, `session_version`, `audit_log`, quyền admin/operator/viewer, sửa luật cảnh báo — **ĐANG LÀM** (đặc tả ở mục dưới)
-- 3.7 giao diện tab quản trị (chỉ admin thấy)
+- 3.6 quản lý user, backend: role ghi DB riêng (tách `api_ro`), CSRF, `session_version`, `audit_log`, quyền admin/operator/viewer, sửa luật cảnh báo — XONG (đặc tả ở mục dưới)
+- 3.7 giao diện tab quản trị: tab Người dùng (chỉ admin thấy), tab Luật cảnh báo (admin, operator) — **ĐANG LÀM**
 - 3.8 robot `robot-01`: pose, patrol runs, bản đồ ROS (PNG + YAML)
 - 3.9 tích hợp và rà soát toàn hệ thống
 Sau Lộ trình 3 (thứ tự đề xuất): 2.7 monitoring/CI-CD/test trước, rồi 2.6 chatbot.
