@@ -11,3 +11,9 @@ mosquitto/certs/server.crt
 web/node_modules/
 web/dist/
 web/.astro/
+
+firmware/airnode/secrets.h
+
+# Ban do mat bang robot: khong dua len repo
+maps/*
+!maps/.gitkeep

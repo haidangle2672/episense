@@ -7,7 +7,7 @@ from fastapi import FastAPI, HTTPException, Path, Query, Request, Depends, Respo
 from fastapi.responses import StreamingResponse
 from app.realtime import Hub, poll_loop
 from pydantic import BaseModel, Field
-from app import admin, auth
+from app import admin, auth, patrol
 from app.db import pool, query, rw_pool
 from app.levels import EDGES, LEVEL_NAME, build_overview
 from app.policy import PERMS
@@ -37,6 +37,7 @@ app = FastAPI(
 
 app.state.query = query          # auth.require_user dùng để đối chiếu phiên với DB
 app.include_router(admin.router)
+app.include_router(patrol.router)
 
 
 @app.get("/healthz")

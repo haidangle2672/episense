@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Test bước 3.8a trên broker và DB TẠM (không đụng volume thật): migration 009, ACL thật, ingestor thật.
+# Test bước 3.8a-b trên broker và DB TẠM (không đụng volume thật): migration 009, ACL thật, ingestor, API.
 # Chạy: bash tools/test-pose.sh      (Windows: & "C:\Program Files\Git\bin\bash.exe" tools/test-pose.sh)
-# Ba container tạm chạy với --rm nên Docker tự xóa chúng khi dừng.
+# Các container tạm chạy với --rm nên Docker tự xóa chúng khi dừng.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1
@@ -57,9 +57,37 @@ check "chỉ một điểm hợp lệ được lưu" "SELECT string_agg(run_id |
 check "giữ phần thập phân của ts" "SELECT (extract(epoch FROM time) - $now)::numeric(3,1) FROM robot_pose" "0.4"
 check "telemetry của ESP32 vẫn vào, của máy ROS bị chặn" "SELECT count(*), max(temp_c) FROM telemetry" "1|28.5"
 
+echo "--- 3.8b: API bản đồ và lượt tuần tra"
+docker build -q -t episense-api-test api >/dev/null
+hash=$(docker run --rm episense-api-test python -c "from argon2 import PasswordHasher; print(PasswordHasher().hash('test-password-123'))")
+sql "INSERT INTO app_users (username, password_hash, role) VALUES ('view', '$hash', 'viewer')"
+# Lượt "air": 4 điểm ở giây 0, 2, 30, 60; lượt "long": nhiều hơn trần 2000 điểm
+sql "INSERT INTO robot_pose (time, site, device_id, run_id, map_id, x, y, yaw)
+     SELECT date_trunc('second', now()) - interval '10 min' + s * interval '1 s', 'home', 'sim-t', 'air', 'm', i, 0, 0
+     FROM unnest(ARRAY[0, 2, 30, 60]) WITH ORDINALITY AS v(s, i);
+     INSERT INTO robot_pose (time, site, device_id, run_id, map_id, x, y, yaw)
+     SELECT date_trunc('second', now()) - interval '5 min' + i * interval '10 ms', 'home', 'sim-t', 'long', 'm', i, 0, 0
+     FROM generate_series(1, 4500) i;
+     INSERT INTO telemetry (time, site, device_id, temp_c, aqi, tvoc_ppb, eco2_ppm, ens_valid, sens)
+     SELECT date_trunc('second', now()) - interval '10 min' + s * interval '1 s', 'home', d, 28, aqi, tvoc, eco2, valid, 3
+     FROM (VALUES (-2.0, 'sim-t', 2, 100, 500, 0), (0.5, 'sim-t', 4, 900, 700, 0), (2.0, 'sim-t', 1, 10, 450, 0),
+                  (0.0, 'node-01', 5, 3000, 2000, 0), (60.0, 'sim-t', 3, 400, 900, 1)) AS v(s, d, aqi, tvoc, eco2, valid)"
+
+API=episense-posetest-api
+trap 'docker stop $API $ING $DB $MQ >/dev/null 2>&1 || true' EXIT
+docker run -d --rm --name $API --network container:$MQ \
+  -e DB_HOST=127.0.0.1 -e DB_NAME=episense -e API_DB_USER=api_ro -e API_DB_PASS=test -e API_RW_DB_PASS=test \
+  -e SESSION_SECRET=test-only-khong-dung-that-0123456789 -e MAPS_DIR=/tmp/maps episense-api-test >/dev/null
+timeout 60 bash -c "until docker exec $API python -c \"import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz')\" 2>/dev/null; do sleep 2; done" \
+  || { docker logs --tail 40 $API; exit 1; }
+docker exec -i $API python - < api/test_patrol_http.py || { docker logs --tail 40 $API; exit 1; }
+docker exec -i $API python - < api/test_sql.py
+
+echo "--- ingestor khi thiếu bảng"
 sql "DROP TABLE robot_pose"
+telemetry_before=$(sql "SELECT count(*) FROM telemetry")
 pub robot-01-ros pose "$(pose "$now.8" nodb home-f1 1)"
 pub robot-01     telemetry '{"v":2,"ts":'"$((now + 1))"',"temp_c":28.5,"hum_pct":60}'
 sleep 3
-check "thiếu bảng không làm sập ingestor" "SELECT count(*) FROM telemetry" 2
+check "thiếu bảng không làm sập ingestor" "SELECT count(*) FROM telemetry" "$((telemetry_before + 1))"
 echo "ĐẠT"

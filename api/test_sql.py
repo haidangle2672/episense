@@ -4,7 +4,7 @@
 #   bash:       docker compose exec -T api python - < api/test_sql.py
 import asyncio
 
-from app import admin, main
+from app import admin, main, patrol
 
 
 async def run():
@@ -22,6 +22,12 @@ async def run():
             await main.latest(device_id="node-01")
         except main.HTTPException:
             pass  # DB chưa có số đo của node-01: câu SQL vẫn chạy được
+        await patrol.patrols(device_id=None, limit=1)
+        await patrol.patrols(device_id="robot-01", limit=1)
+        try:
+            await patrol.patrol(device_id="robot-01", run_id="none")
+        except main.HTTPException:
+            pass
         await admin.list_users()
         await admin.list_rules()
         await admin.list_audit(limit=1)

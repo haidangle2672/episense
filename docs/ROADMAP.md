@@ -101,6 +101,11 @@ Duyệt ngày 2026-12-09. Xong khi một lượt tuần tra hiện trên bản �
   một lượt = các dòng cùng `run_id`; mỗi lần chạy node gửi vị trí là một lượt.
 - `ts` là giờ thật. Gazebo dùng giờ mô phỏng bắt đầu từ 0 nên node không được lấy `header.stamp` làm `ts`.
 - Bản đồ: PNG + YAML trong thư mục `maps/` (không commit), chỉ phát qua `api` sau khi đăng nhập, không đặt trong `web/public`.
+- API (3.8b, chỉ đọc, yêu cầu đăng nhập): `GET /api/v1/maps/{map_id}` → `{map_id, resolution, origin, width, height}`;
+  `GET /api/v1/maps/{map_id}/image` → PNG; `GET /api/v1/patrols?device_id&limit` → mỗi lượt `{device_id, run_id,
+  map_id, started_at, ended_at, points, active}`; `GET /api/v1/patrols/{device_id}/{run_id}` →
+  `{…, points:[{time, x, y, yaw, reading}]}`, `reading` giống `/overview`, ghép số đo gần nhất trong ±3 s
+  (null nếu không có), tối đa 2000 điểm. Chưa hỗ trợ bản đồ có `origin` yaw khác 0.
 - Giao diện: tab "Robot" (mọi người đăng nhập đều xem được): danh sách lượt, bản đồ có vệt theo bậc kèm số bậc, thanh tua.
 - Bước con: 3.8a migration + ACL + ingestor + `tools/sim-patrol.sh` · 3.8b API bản đồ và lượt tuần tra ·
   3.8c tab Robot · 3.8d node ROS gửi vị trí (đọc TF `map` → `base_footprint`).

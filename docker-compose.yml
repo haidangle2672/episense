@@ -169,6 +169,8 @@ services:
       API_RW_DB_USER: api_rw # chỉ dùng cho thao tác quản trị
       API_RW_DB_PASS: ${API_RW_DB_PASS}
       SESSION_SECRET: ${SESSION_SECRET} # mới
+    volumes:
+      - ./maps:/maps:ro # bản đồ robot: <map_id>.png + <map_id>.yaml
     ports:
       - "127.0.0.1:8000:8000" # CHỈ localhost, không mở ra LAN/Internet
     depends_on:
