@@ -684,3 +684,198 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
 .rules td:last-child {
     min-width: 13rem;
 }
+
+/* ---- Robot ---- */
+.robot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+}
+
+@media (min-width: 56rem) {
+    .robot {
+        grid-template-columns: 17rem minmax(0, 1fr);
+    }
+}
+
+.runs {
+    display: grid;
+    gap: 0.35rem;
+    max-height: 16rem;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 56rem) {
+    .runs {
+        max-height: 75vh;
+    }
+}
+
+.runs button {
+    display: grid;
+    width: 100%;
+    text-align: left;
+    border: 1px solid var(--rule);
+    border-left: 3px solid transparent;
+    background: var(--specimen);
+}
+
+.runs button span {
+    font-size: 0.85rem;
+    opacity: 0.8;
+}
+
+.runs button[aria-pressed='true'] {
+    border-left-color: var(--eosin);
+    border-color: var(--ink-soft) var(--ink-soft) var(--ink-soft) var(--eosin);
+}
+
+.patrol {
+    display: grid;
+    gap: 0.9rem;
+    min-width: 0;
+}
+
+.patrol > p {
+    margin: 0;
+}
+
+.floor {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 75vh;
+    background: var(--specimen);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    cursor: crosshair;
+}
+
+.floor image {
+    image-rendering: pixelated;
+}
+
+/* nền tối: đảo ảnh bản đồ để màu bậc của nền tối vẫn đủ tương phản */
+@media (prefers-color-scheme: dark) {
+    .floor image {
+        filter: invert(0.92);
+    }
+}
+
+.floor [data-lv='1'] {
+    --level: var(--lv1);
+}
+
+.floor [data-lv='2'] {
+    --level: var(--lv2);
+}
+
+.floor [data-lv='3'] {
+    --level: var(--lv3);
+}
+
+.floor [data-lv='4'] {
+    --level: var(--lv4);
+}
+
+.floor [data-lv='5'] {
+    --level: var(--lv5);
+}
+
+.floor .trail line {
+    stroke: var(--level, var(--muted));
+    stroke-linecap: round;
+}
+
+.floor .trail line:not([data-lv]) {
+    stroke-dasharray: 0.1 9;
+}
+
+.floor .trail-ahead line {
+    stroke: var(--muted);
+    opacity: 0.35;
+}
+
+.floor .start {
+    fill: var(--specimen);
+    stroke: var(--ink);
+}
+
+.floor .mark circle {
+    fill: var(--specimen);
+    stroke: var(--level);
+    stroke-width: 2.5;
+}
+
+.floor .mark text {
+    fill: var(--ink);
+    font: 700 12px var(--font-ui);
+    text-anchor: middle;
+}
+
+.floor .bot {
+    fill: var(--level, var(--muted));
+    stroke: var(--ink);
+    stroke-width: 1.5;
+}
+
+.replay {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.replay button {
+    min-width: 7.5rem;
+}
+
+.replay input {
+    flex: 1 1 12rem;
+    padding: 0;
+    accent-color: var(--eosin);
+}
+
+.point-readout {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--specimen);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+}
+
+.point-readout p {
+    margin: 0;
+}
+
+.point-readout dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+    margin: 0;
+}
+
+.point-readout dt {
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.point-readout dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+}
+
+.legend .no-data {
+    width: 1.4rem;
+    border-top: 4px dotted var(--muted);
+}
+
+.robot-note {
+    font-size: 0.85rem;
+}

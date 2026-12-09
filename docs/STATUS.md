@@ -23,9 +23,10 @@
 ## Bước đang làm
 **3.8 — robot `robot-01`** (đặc tả trong ROADMAP; môi trường robot hiện là Gazebo trên mini PC HP)
 - 3.8a XONG, đã chạy trên máy dev (`009_robot_pose.sql`, ACL `robot-01-ros`, ingestor nhận `pose`, `tools/sim-patrol.sh`).
-- 3.8b: code xong (API `/maps`, `/patrols`; bản đồ `maps/hospital.png|yaml`); `bash tools/test-pose.sh` đạt.
-  **Chờ chạy thử trên máy dev.**
-- Tiếp theo: 3.8c tab Robot → 3.8d node ROS. Server chưa deploy 3.8 (cần migration 009 và chép `maps/`).
+- 3.8b XONG, đã chạy trên máy dev (API `/maps`, `/patrols`; bản đồ `maps/hospital.png|yaml`).
+- 3.8c: code xong (tab "Robot"); `web/test_patrol.mjs`, build, type check và bấm thử trên API thật + DB tạm đều đạt.
+  **Chờ xem trên máy dev.** Dev web mặc định proxy sang production; đặt `API_PROXY=http://host.docker.internal:8000` để dùng api trên máy.
+- Tiếp theo: 3.8d node ROS. Server chưa deploy 3.8 (cần migration 009 và chép `maps/`).
 
 3.7 — XONG, đã chạy trên server (tab "Người dùng", "Luật cảnh báo").
 

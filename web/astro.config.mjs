@@ -9,6 +9,7 @@ export default defineConfig({
     sitemap({ filter: (page) => !page.includes('/dashboard') && !page.includes('/dang-nhap') && !page.includes('/404') }),
   ],
   vite: {
-    server: { proxy: { '/api': { target: 'https://episense.io.vn', changeOrigin: true } } },
+    // Mặc định đọc và GHI dữ liệu production; đặt API_PROXY để trỏ vào api chạy trên máy dev
+    server: { proxy: { '/api': { target: process.env.API_PROXY ?? 'https://episense.io.vn', changeOrigin: true } } },
   },
 });

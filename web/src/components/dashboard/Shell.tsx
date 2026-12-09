@@ -8,6 +8,7 @@ import { applyLive, type OverviewDevice, type RulesConfig } from '../../lib/over
 import AlertList from './AlertList';
 import History from './History';
 import Overview from './Overview';
+import Robot from './Robot';
 import Rules from './Rules';
 import Users from './Users';
 
@@ -23,6 +24,7 @@ const TABS: { id: string; label: string; perm?: string }[] = [
     { id: 'tong-quan', label: 'Tổng quan' },
     { id: 'lich-su', label: 'Lịch sử' },
     { id: 'canh-bao', label: 'Cảnh báo' },
+    { id: 'robot', label: 'Robot' },
     { id: 'luat', label: 'Luật cảnh báo', perm: 'rules:write' },
     { id: 'nguoi-dung', label: 'Người dùng', perm: 'users:manage' },
 ];
@@ -114,6 +116,8 @@ export default function Shell() {
                 <Overview devices={devices} config={config} />
             ) : tab === 'lich-su' ? (
                 <History devices={devices} config={config} reconnects={reconnects} alertSeq={alertSeq} />
+            ) : tab === 'robot' ? (
+                <Robot devices={devices} config={config} reconnects={reconnects} />
             ) : (
                 <AlertList devices={devices} reconnects={reconnects} alertSeq={alertSeq} />
             )}

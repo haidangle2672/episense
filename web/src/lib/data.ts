@@ -2,6 +2,7 @@ import { errorText, type AdminRule, type AdminUser, type AuditEntry } from './ad
 import { api, refresh } from './auth';
 import { toPoints, type AirAlert, type SeriesRow } from './history';
 import type { OverviewDevice, RulesConfig } from './overview';
+import type { MapInfo, Patrol, PatrolRun } from './patrol';
 
 async function getJson<T>(path: string): Promise<T> {
     const r = await api(path);
@@ -20,6 +21,19 @@ export const fetchSeries = async (id: string, hours: number, bucketS: number) =>
 
 export const fetchAirAlerts = (hours: number, deviceId?: string) =>
     getJson<AirAlert[]>(`/api/v1/air-alerts?hours=${hours}&limit=200${deviceId ? `&device_id=${encodeURIComponent(deviceId)}` : ''}`);
+
+// ---- Robot ----
+export const fetchPatrols = () => getJson<Patrol[]>('/api/v1/patrols?limit=50');
+export const fetchPatrol = (deviceId: string, runId: string) =>
+    getJson<PatrolRun>(`/api/v1/patrols/${encodeURIComponent(deviceId)}/${encodeURIComponent(runId)}`);
+export const mapImageUrl = (mapId: string) => `/api/v1/maps/${encodeURIComponent(mapId)}/image`;
+/** null = server chưa có bản đồ này. */
+export async function fetchMap(mapId: string): Promise<MapInfo | null> {
+    const r = await api(`/api/v1/maps/${encodeURIComponent(mapId)}`);
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json() as Promise<MapInfo>;
+}
 
 // ---- Quản trị ----
 export const fetchUsers = () => getJson<AdminUser[]>('/api/v1/admin/users');
