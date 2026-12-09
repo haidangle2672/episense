@@ -21,12 +21,13 @@
 - Bước tiếp theo là **3.5**.
 
 ## Bước đang làm
-**3.8 — robot `robot-01`** (đặc tả trong ROADMAP; môi trường robot hiện là Gazebo trên mini PC HP)
-- 3.8a XONG, đã chạy trên máy dev (`009_robot_pose.sql`, ACL `robot-01-ros`, ingestor nhận `pose`, `tools/sim-patrol.sh`).
-- 3.8b XONG, đã chạy trên máy dev (API `/maps`, `/patrols`; bản đồ `maps/hospital.png|yaml`).
-- 3.8c: code xong (tab "Robot"); `web/test_patrol.mjs`, build, type check và bấm thử trên API thật + DB tạm đều đạt.
-  **Chờ xem trên máy dev.** Dev web mặc định proxy sang production; đặt `API_PROXY=http://host.docker.internal:8000` để dùng api trên máy.
-- Tiếp theo: 3.8d node ROS. Server chưa deploy 3.8 (cần migration 009 và chép `maps/`).
+**2.6 — chatbot AI hỏi đáp dữ liệu (tool read-only)** — đang đề xuất thiết kế, **chờ duyệt**; chưa viết code.
+3.9 (rà soát hệ thống) đã duyệt nhưng để SAU CÙNG, làm một lần (danh sách trong ROADMAP).
+
+3.8 — XONG (2026-12-09): lượt tuần tra Gazebo thật đã hiện trên tab Robot ở production (800 điểm / 13 phút).
+- Còn treo: chưa thử với ESP32 `robot-01` gắn trên robot, nên vệt đường chưa có màu (mọi điểm "không có số đo hợp lệ"). Làm sau khi gắn ESP32.
+- Số đo trong lượt (khi có) là của ESP32 `robot-01` thật, còn vị trí lấy từ Gazebo: dữ liệu demo, đừng dùng làm số liệu nghiên cứu (lượt có `map_id=hospital`).
+- Dev web mặc định proxy sang production; đặt `API_PROXY=http://host.docker.internal:8000` để dùng api trên máy (cần `tools/add-user.sh` tạo tài khoản trên DB dev).
 
 3.7 — XONG, đã chạy trên server (tab "Người dùng", "Luật cảnh báo").
 
@@ -46,7 +47,7 @@ Quyết định của 3.5 (2026-12-07):
 - Màu bậc 1→5, nền tối: `#47B7F1` `#41EDC2` `#F2CA1B` `#F98662` `#C35C9B` (chữ trên nhãn: `#0C1226`). Nhãn luôn kèm số và tên bậc.
 
 ## Bước tiếp theo (dự kiến, theo thứ tự)
-- 3.9 tích hợp và rà soát toàn hệ thống.
+- 3.9 tích hợp và rà soát toàn hệ thống (sau 2.6).
 - 2.7 monitoring / CI-CD / ADR / test, rồi 2.6 chatbot AI (tool read-only).
 
 ## Việc còn treo

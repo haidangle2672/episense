@@ -17,3 +17,6 @@ firmware/airnode/secrets.h
 # Ban do mat bang robot: khong dua len repo
 maps/*
 !maps/.gitkeep
+
+# May ROS: file cau hinh that (co mat khau)
+robot/*.env

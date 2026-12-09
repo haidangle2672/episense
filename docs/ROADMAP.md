@@ -35,9 +35,9 @@ Các bước:
 - 3.5 API `/overview`, `/config/rules` và dashboard v2 (layout A) — XONG (đặc tả ở mục dưới)
 - 3.6 quản lý user, backend: role ghi DB riêng (tách `api_ro`), CSRF, `session_version`, `audit_log`, quyền admin/operator/viewer, sửa luật cảnh báo — XONG (đặc tả ở mục dưới)
 - 3.7 giao diện tab quản trị: tab Người dùng (chỉ admin thấy), tab Luật cảnh báo (admin, operator) — XONG, đã chạy trên server
-- 3.8 robot `robot-01`: pose, patrol runs, bản đồ ROS (PNG + YAML) — **ĐANG LÀM** (đặc tả ở mục dưới)
-- 3.9 tích hợp và rà soát toàn hệ thống
-Sau Lộ trình 3 (thứ tự đề xuất): 2.7 monitoring/CI-CD/test trước, rồi 2.6 chatbot.
+- 3.8 robot `robot-01`: pose, patrol runs, bản đồ ROS (PNG + YAML) — XONG (đặc tả ở mục dưới; chưa thử với ESP32 trên robot)
+- 3.9 tích hợp và rà soát toàn hệ thống — **làm SAU CÙNG** (duyệt 2026-12-09, gồm 3.9a–e: gỡ `alerter` cũ + `/api/v1/alerts`; HSTS và thu hồi phiên khi đăng xuất; mount `mosquitto/config` `:ro` (tùy chọn); rà `robot-01` với `alerter2`/backup, dọn `sim-01`, `.gitignore` `firmware/airnode/`; cập nhật `CLAUDE.md` + ADR (tùy chọn))
+Thứ tự đã đổi (2026-12-09): làm **2.6 chatbot** ngay sau 3.8, rồi 3.9 rà soát một lần cho cả hệ thống, 2.7 monitoring/CI-CD/test sau cùng.
 
 ### Đặc tả bước 3.5
 Cách làm: **một bước con mỗi lần**, và với mỗi bước con Claude Code phải *đề xuất trước* (hợp đồng JSON, thiết kế màn hình, danh sách file sẽ sửa), chờ tôi duyệt rồi mới viết code.
@@ -106,6 +106,9 @@ Duyệt ngày 2026-12-09. Xong khi một lượt tuần tra hiện trên bản �
   map_id, started_at, ended_at, points, active}`; `GET /api/v1/patrols/{device_id}/{run_id}` →
   `{…, points:[{time, x, y, yaw, reading}]}`, `reading` giống `/overview`, ghép số đo gần nhất trong ±3 s
   (null nếu không có), tối đa 2000 điểm. Chưa hỗ trợ bản đồ có `origin` yaw khác 0.
+- Node ROS (3.8d, `robot/pose_bridge.py`): đọc TF `map` → `base_footprint` mỗi giây, gửi qua MQTT/TLS 8883 bằng tài khoản `robot-01-ros`;
+  kiểm tra chứng chỉ bằng CA riêng (`ca.crt`) và tên máy chủ; QoS1 giữ tối đa 3600 vị trí khi mất mạng rồi gửi bù; TF cũ hơn 5 s thì không gửi;
+  `client_id` cố định nên chạy hai node cùng lúc sẽ đá nhau thay vì gửi trùng.
 - Giao diện: tab "Robot" (mọi người đăng nhập đều xem được): danh sách lượt, bản đồ có vệt theo bậc kèm số bậc, thanh tua.
 - Bước con: 3.8a migration + ACL + ingestor + `tools/sim-patrol.sh` · 3.8b API bản đồ và lượt tuần tra ·
   3.8c tab Robot · 3.8d node ROS gửi vị trí (đọc TF `map` → `base_footprint`).
