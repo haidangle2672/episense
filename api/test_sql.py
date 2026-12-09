@@ -4,7 +4,7 @@
 #   bash:       docker compose exec -T api python - < api/test_sql.py
 import asyncio
 
-from app import admin, main, patrol
+from app import admin, chat_tools, main, patrol
 
 
 async def run():
@@ -28,6 +28,9 @@ async def run():
             await patrol.patrol(device_id="robot-01", run_id="none")
         except main.HTTPException:
             pass
+        for name, args in (("get_overview", {}), ("get_history", {"device_id": "node-01", "hours": 168}),
+                           ("list_alerts", {}), ("get_thresholds", {}), ("list_patrols", {"limit": 3})):
+            await chat_tools.run_tool(name, args)  # tool chatbot: cùng câu SQL, qua api_ro
         await admin.list_users()
         await admin.list_rules()
         await admin.list_audit(limit=1)

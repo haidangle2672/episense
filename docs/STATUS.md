@@ -21,7 +21,7 @@
 - Bước tiếp theo là **3.5**.
 
 ## Bước đang làm
-**2.6 — chatbot AI hỏi đáp dữ liệu (tool read-only)** — đang đề xuất thiết kế, **chờ duyệt**; chưa viết code.
+**2.6 — chatbot AI hỏi đáp dữ liệu (tool read-only)** — đã duyệt (2026-12-09, mọi người đăng nhập đều dùng được). 2.6a XONG (`api/app/chat_tools.py`, `python api/test_chat_tools.py`, thêm vào `api/test_sql.py`). Tiếp: 2.6b. **Cần có khóa API LLM trước 2.6b.**
 3.9 (rà soát hệ thống) đã duyệt nhưng để SAU CÙNG, làm một lần (danh sách trong ROADMAP).
 
 3.8 — XONG (2026-12-09): lượt tuần tra Gazebo thật đã hiện trên tab Robot ở production (800 điểm / 13 phút).

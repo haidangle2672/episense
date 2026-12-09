@@ -115,5 +115,16 @@ Duyệt ngày 2026-12-09. Xong khi một lượt tuần tra hiện trên bản �
 - Để sau: đánh dấu điểm "dừng đo" (cảm biến khí phản ứng chậm hàng chục giây nên vệt màu bị lệch khi robot đang chạy),
   bộ đệm gửi bù trên ESP32, lượt tuần tra có nút bắt đầu/kết thúc.
 
+### Đặc tả bước 2.6 (chatbot hỏi đáp dữ liệu)
+Duyệt ngày 2026-12-09. Làm ngay sau 3.8; 3.9 để sau cùng.
+- Chạy trong `api` hiện có (không thêm service), dùng lại phiên đăng nhập + CSRF. **Mọi người đăng nhập đều dùng được** (cả viewer): tool chỉ trả dữ liệu mà viewer vốn đã đọc được.
+- Model chỉ gọi tool cố định trong `api/app/chat_tools.py`: `get_overview`, `get_history`, `list_alerts`, `get_thresholds`, `list_patrols`.
+  Không SQL tự do, không shell, không đọc file/`.env`, không đụng `app_users`/`audit_log`/ghi DB. Tham số kiểm theo chính `input_schema` của tool; kết quả giới hạn 12000 ký tự.
+- Gọi LLM qua HTTPS 443 từ `api` ra ngoài; khóa trong `.env` (`LLM_API_KEY`), không log. Địa chỉ gọi (`LLM_BASE_URL`) và tên model cấu hình bằng biến môi trường.
+  Dữ liệu gửi ra ngoài: số đo, tên phòng, cảnh báo, câu hỏi. Không gửi tên đăng nhập, mật khẩu, email.
+- Chống lạm dụng/tốn phí (2.6b): giới hạn tin nhắn mỗi người mỗi giờ, trần toàn hệ thống mỗi ngày, độ dài câu hỏi, số vòng gọi tool, `max_tokens`. Ghi câu hỏi và tool đã gọi vào `audit_log`.
+- Bước con: 2.6a bộ tool + test (chưa cần LLM) · 2.6b endpoint chat + vòng gọi tool + giới hạn · 2.6c tab "Hỏi đáp" (hiện từng tool đã chạy).
+- Xong 2.6a khi: `python api/test_chat_tools.py` đạt và `tools/test-pose.sh` đạt (tool chạy trên DB thật bằng `api_ro`).
+
 ## Ngoài phạm vi hiện tại (đừng tự làm khi chưa được yêu cầu)
 Đổi stack (vd. bỏ MQTT sang HTTP, bỏ TimescaleDB, đổi Astro sang Next.js), Kubernetes, app mobile, thanh toán.
