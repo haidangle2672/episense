@@ -1,13 +1,13 @@
 # EpiSense — Trạng thái hiện tại
 
 > Cập nhật file này sau mỗi bước xong (Claude đề xuất nội dung, tôi duyệt rồi commit).
-> Cập nhật lần cuối: 2026-12-08
+> Cập nhật lần cuối: 2026-12-09
 
 ## Đang chạy
 - Production: server mới (Debian 13, user `danglh`, `~/episense`), IP tĩnh. https://episense.io.vn, grafana.episense.io.vn và `/api` hoạt động.
 - Cổng **8883** đã mở từ Internet; ESP32 kết nối được tới MQTT broker (TLS).
 - Services: mosquitto, db, ingestor, grafana, alerter (cũ, sắp tắt), alerter2, api, caddy.
-- DB migration đã áp dụng đến `007` (005 air quality + devices, 006 alert_rules + air_alert_events, 007 health alerts); `008` (quản lý user) chưa áp dụng.
+- DB migration đã áp dụng đến `008` (005 air quality + devices, 006 alert_rules + air_alert_events, 007 health alerts, 008 quản lý user); `009` (vị trí robot) chưa áp dụng.
 - Thiết bị: `node-01..03` (Phòng 1–3, gửi 15 s), `robot-01` (gửi 2 s), payload v2.
 
 ## Đã xong và đã test đạt
@@ -21,11 +21,12 @@
 - Bước tiếp theo là **3.5**.
 
 ## Bước đang làm
-**3.7 — giao diện tab quản trị**
-- Tab "Người dùng" (admin: tạo, đổi vai trò, đặt lại mật khẩu, xóa, nhật ký) và tab "Luật cảnh báo" (admin, operator).
-  Tab hiện theo `perms` của `/api/v1/auth/me`.
-- Code xong; `web/test_admin.mjs`, build, và bấm thử trên API thật + DB tạm đều đạt.
-- **Chờ kiểm tra và deploy.** Server phải chạy 3.6 (migration 008 + `api` mới) trước khi build web mới.
+**3.8 — robot `robot-01`** (đặc tả trong ROADMAP; môi trường robot hiện là Gazebo trên mini PC HP)
+- 3.8a: code xong (`009_robot_pose.sql`, ACL `robot-01-ros`, ingestor nhận `pose`, `tools/sim-patrol.sh`);
+  `bash tools/test-pose.sh` đạt. **Chờ chạy thử trên máy dev.**
+- Tiếp theo: 3.8b API bản đồ và lượt tuần tra → 3.8c tab Robot → 3.8d node ROS.
+
+3.7 — XONG, đã chạy trên server (tab "Người dùng", "Luật cảnh báo").
 
 3.6 — XONG, đã chạy được (`bash tools/test-admin.sh`, `python api/test_policy.py`).
 
@@ -43,8 +44,7 @@ Quyết định của 3.5 (2026-12-07):
 - Màu bậc 1→5, nền tối: `#47B7F1` `#41EDC2` `#F2CA1B` `#F98662` `#C35C9B` (chữ trên nhãn: `#0C1226`). Nhãn luôn kèm số và tên bậc.
 
 ## Bước tiếp theo (dự kiến, theo thứ tự)
-- Robot `robot-01`: pose, patrol runs, bản đồ ROS (PNG + YAML).
-- Tích hợp và rà soát toàn hệ thống.
+- 3.9 tích hợp và rà soát toàn hệ thống.
 - 2.7 monitoring / CI-CD / ADR / test, rồi 2.6 chatbot AI (tool read-only).
 
 ## Việc còn treo

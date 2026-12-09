@@ -34,8 +34,8 @@ Các bước:
 - 3.4 alerter2: cảnh báo health (offline, lỗi cảm biến) — XONG, đã test
 - 3.5 API `/overview`, `/config/rules` và dashboard v2 (layout A) — XONG (đặc tả ở mục dưới)
 - 3.6 quản lý user, backend: role ghi DB riêng (tách `api_ro`), CSRF, `session_version`, `audit_log`, quyền admin/operator/viewer, sửa luật cảnh báo — XONG (đặc tả ở mục dưới)
-- 3.7 giao diện tab quản trị: tab Người dùng (chỉ admin thấy), tab Luật cảnh báo (admin, operator) — **ĐANG LÀM**
-- 3.8 robot `robot-01`: pose, patrol runs, bản đồ ROS (PNG + YAML)
+- 3.7 giao diện tab quản trị: tab Người dùng (chỉ admin thấy), tab Luật cảnh báo (admin, operator) — XONG, đã chạy trên server
+- 3.8 robot `robot-01`: pose, patrol runs, bản đồ ROS (PNG + YAML) — **ĐANG LÀM** (đặc tả ở mục dưới)
 - 3.9 tích hợp và rà soát toàn hệ thống
 Sau Lộ trình 3 (thứ tự đề xuất): 2.7 monitoring/CI-CD/test trước, rồi 2.6 chatbot.
 
@@ -87,6 +87,25 @@ Xong bước 3.5 khi: hai API trả đúng và có test; dashboard hiển thị 
 - Endpoint: `GET|POST /api/v1/admin/users`, `PATCH|DELETE /api/v1/admin/users/{username}`, `GET /api/v1/admin/rules`,
   `PATCH /api/v1/admin/rules/{id}`, `GET /api/v1/admin/audit`.
 - Chưa có (làm khi cần): tự đổi mật khẩu của mình, thêm/xóa luật riêng theo thiết bị, ghi nhật ký đăng nhập.
+
+### Đặc tả bước 3.8 (robot)
+Duyệt ngày 2026-12-09. Xong khi một lượt tuần tra hiện trên bản đồ, vệt đường tô màu theo bậc, tua lại được.
+
+- Hai nguồn độc lập, `api` ghép theo thời gian (cả hai phải đồng bộ NTP): ESP32 trên robot gửi `telemetry` (2 s),
+  mini PC HP chạy ROS Noetic gửi vị trí (1 Hz).
+- Topic mới `iot/v1/{site}/{device_id}/pose`, QoS1, không retain. Payload:
+  `{"v":1,"ts":<giây, có phần thập phân>,"seq":n,"device_id","run_id","map_id","x","y","yaw"}`
+  (`x`, `y` mét và `yaw` radian trong hệ `map`; `run_id`, `map_id` chỉ gồm chữ, số, `_`, `-`).
+- Tài khoản MQTT riêng `robot-01-ros`: ghi được `pose` của `robot-01`, không ghi được số đo của `robot-01`.
+- DB (migration `009_robot_pose.sql`): hypertable `robot_pose`, retention 90 ngày. Không có bảng `patrol_runs`:
+  một lượt = các dòng cùng `run_id`; mỗi lần chạy node gửi vị trí là một lượt.
+- `ts` là giờ thật. Gazebo dùng giờ mô phỏng bắt đầu từ 0 nên node không được lấy `header.stamp` làm `ts`.
+- Bản đồ: PNG + YAML trong thư mục `maps/` (không commit), chỉ phát qua `api` sau khi đăng nhập, không đặt trong `web/public`.
+- Giao diện: tab "Robot" (mọi người đăng nhập đều xem được): danh sách lượt, bản đồ có vệt theo bậc kèm số bậc, thanh tua.
+- Bước con: 3.8a migration + ACL + ingestor + `tools/sim-patrol.sh` · 3.8b API bản đồ và lượt tuần tra ·
+  3.8c tab Robot · 3.8d node ROS gửi vị trí (đọc TF `map` → `base_footprint`).
+- Để sau: đánh dấu điểm "dừng đo" (cảm biến khí phản ứng chậm hàng chục giây nên vệt màu bị lệch khi robot đang chạy),
+  bộ đệm gửi bù trên ESP32, lượt tuần tra có nút bắt đầu/kết thúc.
 
 ## Ngoài phạm vi hiện tại (đừng tự làm khi chưa được yêu cầu)
 Đổi stack (vd. bỏ MQTT sang HTTP, bỏ TimescaleDB, đổi Astro sang Next.js), Kubernetes, app mobile, thanh toán.
