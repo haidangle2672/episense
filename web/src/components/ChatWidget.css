@@ -373,3 +373,12 @@
     text-align: center;
     color: var(--muted);
 }
+
+/* khách chưa đăng nhập: khung chỉ có lời mời, không cần cao */
+.cw-panel[data-anon] {
+    height: auto;
+}
+
+.cw-login {
+    justify-self: start;
+}

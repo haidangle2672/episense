@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { describeAudit, actionLabel } from './src/lib/admin.ts';
-import { describeTool, toRequest } from './src/lib/chat.ts';
+import { describeTool, suggestionsFor, toRequest } from './src/lib/chat.ts';
 
 const u = (content) => ({ role: 'user', content });
 const a = (content) => ({ role: 'assistant', content, tools: [{ name: 'get_overview', input: {}, ok: true }] });
@@ -40,4 +40,18 @@ test('nhật ký hiện câu hỏi chatbot', () => {
     assert.equal(actionLabel('chat.ask'), 'Hỏi chatbot');
     assert.equal(describeAudit({ action: 'chat.ask', detail: { q: 'Phòng 1 thế nào?', status: 'ok' } }), '“Phòng 1 thế nào?”');
     assert.equal(describeAudit({ action: 'chat.ask', detail: { q: 'x', status: 'llm_error' } }), '“x” · lỗi: llm_error');
+});
+
+test('gợi ý theo tab dashboard, nơi khác dùng bộ chung', () => {
+    const general = suggestionsFor('/', '');
+    assert.equal(general.length, 3);
+    assert.deepEqual(suggestionsFor('/dashboard/', '#tong-quan'), general);
+    assert.deepEqual(suggestionsFor('/dashboard/', '#nguoi-dung'), general);
+    assert.deepEqual(suggestionsFor('/gioi-thieu/', '#robot'), general); // hash chỉ có nghĩa ở dashboard
+    for (const tab of ['lich-su', 'canh-bao', 'robot', 'luat']) {
+        const list = suggestionsFor('/dashboard/', `#${tab}`);
+        assert.equal(list.length, 3, tab);
+        assert.notDeepEqual(list, general, tab);
+        for (const s of list) assert.ok(s.q.length > 0 && s.q.length <= 1000 && s.title && s.hint, tab);
+    }
 });
