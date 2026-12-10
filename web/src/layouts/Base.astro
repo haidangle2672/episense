@@ -64,7 +64,12 @@ const fullTitle = title === 'Trang chủ' ? `${SITE.name}: ${SITE.tagline}` : `$
     <main id="main" class="page"><slot /></main>
     <footer class="site-footer">
       <div class="site-footer-inner">
-        <p>{SITE.name}, dự án giám sát môi trường bằng ESP32 và MQTT. © {new Date().getFullYear()}</p>
+        <div class="footer-about">
+          <p class="footer-title">EpiSense: Giám sát muỗi thông minh bằng robot tự hành và IoT</p>
+          <p>Sản phẩm thuộc Luận văn Thạc sĩ ngành Kỹ thuật Viễn thông · Trường Đại học Tôn Đức Thắng</p>
+          <p>Tác giả: Lê Hải Đăng · Người hướng dẫn: TS. Lê Anh Vũ</p>
+          <p class="footer-fine">© 2026 Lê Hải Đăng</p>
+        </div>
         <nav aria-label="Chân trang">
           <a href="/gioi-thieu/">Giới thiệu</a>
           <a href="/tin-tuc/">Tin tức</a>

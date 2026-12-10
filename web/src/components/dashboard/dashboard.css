@@ -29,7 +29,7 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
     gap: 0.6rem;
     border: 0;
     border-bottom: 3px solid transparent;
-    border-radius: 2px 2px 0 0;
+    border-radius: var(--radius) var(--radius) 0 0;
     padding: 0.65rem 1rem;
     color: var(--ink-soft);
     background: transparent;
@@ -157,7 +157,7 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
 .ranges {
     display: flex;
     border: 1px solid var(--ink);
-    border-radius: 2px;
+    border-radius: var(--radius);
 }
 
 .ranges button {
@@ -182,7 +182,7 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
     min-height: 240px;
     padding: 0.5rem 0 0.25rem;
     background: var(--specimen);
-    border-radius: 2px;
+    border-radius: var(--radius);
 }
 
 .chart .recharts-text {
@@ -199,7 +199,7 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
     text-align: center;
     color: var(--muted);
     background: var(--specimen);
-    border-radius: 2px;
+    border-radius: var(--radius);
 }
 
 .chart-skeleton {
@@ -221,7 +221,7 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
 .tip {
     background: var(--specimen);
     border: 1px solid var(--rule);
-    border-radius: 2px;
+    border-radius: var(--radius);
     padding: 0.5rem 0.75rem;
 }
 
@@ -298,6 +298,7 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
     border-left: 3px solid var(--amber);
     background: var(--specimen);
     color: var(--amber-ink);
+    border-radius: var(--radius);
 }
 
 /* ---- Khung v2 ---- */
@@ -351,7 +352,7 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
     padding: 1rem;
     background: var(--specimen);
     border: 1px solid var(--rule);
-    border-radius: 2px;
+    border-radius: var(--radius);
 }
 
 .specimen[data-offline] {
@@ -544,6 +545,7 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
     background: var(--glass);
     font-size: 0.85rem;
     font-weight: 600;
+    border-radius: var(--radius);
 }
 
 .specimen-alerts li[data-type='warn'] {
@@ -558,7 +560,7 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
     justify-self: start;
     padding: 0.15rem 0.6rem;
     border: 1px dashed var(--muted);
-    border-radius: 2px;
+    border-radius: var(--radius);
     color: var(--muted);
     font-weight: 600;
     font-size: 0.9rem;
@@ -613,6 +615,7 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
     border-left: 3px solid var(--agar);
     background: var(--specimen);
     color: var(--agar-ink);
+    border-radius: var(--radius);
 }
 
 .admin select,
@@ -624,7 +627,7 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
     background: var(--specimen);
     border: 1px solid var(--rule);
     border-bottom-color: var(--ink-soft);
-    border-radius: 2px;
+    border-radius: var(--radius);
     padding: 0.4rem 0.6rem;
 }
 
@@ -722,6 +725,7 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
     border: 1px solid var(--rule);
     border-left: 3px solid transparent;
     background: var(--specimen);
+    border-radius: var(--radius);
 }
 
 .runs button span {
@@ -751,7 +755,7 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
     max-height: 75vh;
     background: var(--specimen);
     border: 1px solid var(--rule);
-    border-radius: 2px;
+    border-radius: var(--radius);
     cursor: crosshair;
 }
 
@@ -847,7 +851,7 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
     padding: 0.75rem 1rem;
     background: var(--specimen);
     border: 1px solid var(--rule);
-    border-radius: 2px;
+    border-radius: var(--radius);
 }
 
 .point-readout p {

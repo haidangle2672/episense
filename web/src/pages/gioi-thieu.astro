@@ -1,61 +1,183 @@
 ---
 import Base from '../layouts/Base.astro';
-const steps = [
-  { name: 'Đo', text: 'Mỗi thiết bị ESP32 đọc cảm biến DHT22 theo chu kỳ.' },
-  { name: 'Truyền', text: 'Số đo đi qua Internet bằng MQTT, được mã hóa bằng TLS.' },
-  { name: 'Lưu', text: 'Cơ sở dữ liệu chuỗi thời gian giữ dữ liệu thô trong 90 ngày.' },
-  { name: 'Phát hiện', text: 'Vượt ngưỡng liên tiếp vài lần đo thì mở một đợt cảnh báo; chỉ đóng khi nhiệt độ xuống dưới ngưỡng thấp hơn.' },
-  { name: 'Báo và hành động', text: 'Tin nhắn Telegram, bật quạt có xác nhận, và hiển thị trên dashboard.' },
+
+// Icon nét 24x24, mỗi phần tử là một path
+const icon = {
+  robot: ['M12 3v3', 'M7 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z', 'M9.5 11v1.5M14.5 11v1.5', 'M9 20h6'],
+  eye: ['M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
+  thermo: ['M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z', 'M12 9v7'],
+  chart: ['M4 20h16', 'M7 17v-5M12 17V6M17 17v-9'],
+  bell: ['M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z', 'M10 20a2 2 0 0 0 4 0'],
+  shield: ['M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6z', 'M9 12l2 2 4-4'],
+  pulse: ['M3 12h3l2-5 4 10 2-5h7'],
+  wifi: ['M2 9a15 15 0 0 1 20 0', 'M5.5 12.5a10 10 0 0 1 13 0', 'M9 16a5 5 0 0 1 6 0', 'M12 19.5h.01'],
+  db: ['M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z', 'M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6', 'M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6'],
+  screen: ['M3 5h18v11H3z', 'M8 20h8M12 16v4'],
+};
+
+const features = [
+  { icon: 'robot', title: 'Robot tuần tra tự hành', text: 'Robot tự vẽ bản đồ, tự tìm đường và né vật cản. Robot ưu tiên đi tới những nơi dễ có muỗi, đồng thời luôn giữ được kết nối mạng.' },
+  { icon: 'eye', title: 'Nhận diện muỗi bằng AI', text: 'Camera trên robot kết hợp mô hình AI nhận diện và đếm muỗi ngay tại chỗ. Robot chỉ gửi về kết quả, không cần gửi cả video.' },
+  { icon: 'thermo', title: 'Trạm cảm biến môi trường', text: 'Các trạm nhỏ gọn đo liên tục nhiệt độ, độ ẩm và chất lượng không khí, những yếu tố ảnh hưởng trực tiếp tới sự phát triển của muỗi.' },
+  { icon: 'chart', title: 'Dashboard thời gian thực', text: 'Xem số liệu hiện tại, biểu đồ lịch sử và trạng thái từng thiết bị ngay trên trình duyệt. Số liệu tự cập nhật, không cần tải lại trang.' },
+  { icon: 'bell', title: 'Cảnh báo tự động', text: 'Khi chỉ số vượt ngưỡng, hệ thống gửi thông báo qua Telegram. Cảnh báo được lọc thông minh để không làm phiền người dùng bằng tin báo dồn dập.' },
+  { icon: 'shield', title: 'An toàn và bảo mật', text: 'Dữ liệu được mã hóa trên đường truyền, mỗi thiết bị có định danh riêng, và người dùng phải đăng nhập theo vai trò được cấp.' },
 ];
+
+const steps = [
+  { icon: 'pulse', title: 'Thu thập', text: 'Robot và trạm cảm biến đo môi trường, đếm muỗi.' },
+  { icon: 'wifi', title: 'Truyền dữ liệu', text: 'Gửi về máy chủ qua Wi-Fi, mã hóa an toàn.' },
+  { icon: 'db', title: 'Phân tích', text: 'Lưu trữ, tổng hợp, phát hiện bất thường.' },
+  { icon: 'screen', title: 'Hiển thị và cảnh báo', text: 'Dashboard trực tuyến, thông báo Telegram.' },
+];
+
+const audience = [
+  { title: 'Cơ quan y tế dự phòng', text: 'Theo dõi tình hình muỗi và môi trường liên tục, phát hiện điểm nóng sớm.' },
+  { title: 'Bệnh viện, trường học, khu dân cư', text: 'Giám sát tự động các khu vực cần bảo vệ.' },
+  { title: 'Nhà nghiên cứu', text: 'Có nguồn dữ liệu môi trường theo thời gian, dùng cho phân tích dịch tễ.' },
+];
+
+const site = [
+  { href: '/', name: 'Trang chủ', text: 'tổng quan về EpiSense.' },
+  { href: '/dashboard/', name: 'Dashboard', text: 'số liệu và biểu đồ thời gian thực (cần đăng nhập).' },
+  { href: '/tin-tuc/', name: 'Tin tức', text: 'cập nhật về dự án.' },
+  { href: '/lien-he/', name: 'Liên hệ', text: 'gửi câu hỏi hoặc đề nghị hợp tác.' },
+];
+
+const tech = ['Robot Kobuki / ROS', 'LiDAR', 'YOLO AI', 'ESP32', 'MQTT', 'TLS', 'Docker', 'PostgreSQL / TimescaleDB', 'Astro + React'];
 ---
-<Base title="Giới thiệu" description="EpiSense là hệ thống đo nhiệt độ và độ ẩm theo thời gian thực, cảnh báo khi vượt ngưỡng">
-  <div class="measure">
-    <h1>Giám sát môi trường theo cách của dịch tễ học</h1>
+<Base
+  title="Giới thiệu"
+  description="EpiSense kết hợp robot tự hành, cảm biến IoT và AI để giám sát muỗi và môi trường theo thời gian thực, hỗ trợ phòng chống sốt xuất huyết."
+>
+  <section class="hero">
+    <h1><span class="ln">EpiSense: Giám sát muỗi thông minh</span> <span class="ln">cho cộng đồng khỏe mạnh</span></h1>
     <p class="lead">
-      EpiSense là hệ thống tự xây dựng để đo nhiệt độ và độ ẩm tại từng địa điểm, lưu lại theo thời gian và báo ngay
-      khi vượt ngưỡng. Dịch tễ học làm việc với chuỗi số liệu theo thời gian và địa điểm; EpiSense bắt đầu từ việc
-      có được chuỗi số liệu đó một cách đáng tin cậy.
+      <span class="ln">Robot tự hành, cảm biến IoT và trí tuệ nhân tạo cùng làm việc để biết muỗi ở đâu,</span> <span class="ln">môi trường ra sao, ngay lúc này.</span>
     </p>
+    <p class="actions">
+      <a class="btn btn-primary" href="/dashboard/">Xem Dashboard</a>
+      <a class="btn" href="/lien-he/">Liên hệ</a>
+    </p>
+  </section>
 
-    <h2>Vì sao đo nhiệt độ và độ ẩm</h2>
+  <section class="measure">
+    <h2>Vì sao có EpiSense?</h2>
     <p>
-      Nhiệt độ và độ ẩm ảnh hưởng đến sự phát triển và hoạt động của muỗi, vật trung gian truyền các bệnh như sốt xuất
-      huyết. Biết điều kiện môi trường theo thời gian giúp nhận ra sớm khi điều kiện thuận lợi cho muỗi kéo dài.
+      Sốt xuất huyết lây truyền qua muỗi vằn và vẫn là mối lo lớn ở các đô thị nhiệt đới. Hiện nay, việc theo dõi muỗi chủ yếu
+      dựa vào bẫy cố định và lấy mẫu thủ công: tốn công sức, chậm, và bỏ sót nhiều khu vực.
     </p>
-    <p class="note">EpiSense không chẩn đoán hay dự báo bệnh. Hệ thống cung cấp số liệu môi trường và cảnh báo theo ngưỡng do người vận hành đặt.</p>
-  </div>
+    <p>EpiSense tự động hóa công việc này, giúp có thông tin <strong>nhanh hơn, rộng hơn và liên tục hơn</strong>.</p>
+  </section>
 
-  <h2>Hệ thống hoạt động thế nào</h2>
-  <ol class="cycle">
-    {steps.map((s) => (
-      <li>
-        <h3>{s.name}</h3>
-        <p>{s.text}</p>
-      </li>
-    ))}
-  </ol>
+  <section>
+    <h2>EpiSense có gì?</h2>
+    <ul class="cards">
+      {features.map((f, i) => (
+        <li style={`--i:${i}`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">{icon[f.icon].map((d) => <path d={d} />)}</svg>
+          <h3>{f.title}</h3>
+          <p>{f.text}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
 
-  <div class="measure">
-    <h2>Dữ liệu và quyền riêng tư</h2>
+  <section>
+    <h2>Cách hoạt động</h2>
+    <ol class="flow" aria-label="Sơ đồ cách hoạt động gồm bốn bước: thu thập, truyền dữ liệu, phân tích, hiển thị và cảnh báo">
+      {steps.map((s, i) => (
+        <li style={`--i:${i}`}>
+          <span class="step-no" aria-hidden="true">{i + 1}</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true">{icon[s.icon].map((d) => <path d={d} />)}</svg>
+          <h3>{s.title}</h3>
+          <p>{s.text}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section>
+    <h2>Dành cho ai?</h2>
+    <ul class="cards audience">
+      {audience.map((a, i) => (
+        <li style={`--i:${i}`}>
+          <h3>{a.title}</h3>
+          <p>{a.text}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="measure">
+    <h2>Website có gì?</h2>
+    <ul class="links">
+      {site.map((s) => (
+        <li><a href={s.href}>{s.name}</a>: {s.text}</li>
+      ))}
+    </ul>
+  </section>
+
+  <section>
+    <h2>Công nghệ</h2>
+    <ul class="chips" aria-label="Các công nghệ sử dụng">
+      {tech.map((t) => <li>{t}</li>)}
+    </ul>
+  </section>
+
+  <section class="about measure">
+    <h2>Về dự án</h2>
     <p>
-      Hệ thống lưu nhiệt độ, độ ẩm và nhật ký cảnh báo của từng thiết bị. Dashboard yêu cầu tài khoản; trang giới thiệu và
-      tin tức là công khai. Máy chủ ghi nhật ký kỹ thuật (địa chỉ IP, thời điểm truy cập) để vận hành và bảo mật.
+      EpiSense là sản phẩm nghiên cứu thuộc <strong>Luận văn Thạc sĩ ngành Kỹ thuật Viễn thông</strong> tại <strong>Trường Đại học Tôn Đức Thắng</strong>.
+      Tác giả là <strong>Lê Hải Đăng</strong>, người hướng dẫn là <strong>TS. Lê Anh Vũ</strong>.
+      Đề tài: <em>Xây dựng hệ thống robot thông minh kiểm soát mật độ muỗi dựa trên công nghệ tự hành và truyền thông IoT.</em>
     </p>
-
-    <h2>Hướng phát triển</h2>
-    <p>
-      Robot tuần tra tự hành và mô hình nhận diện muỗi đang ở giai đoạn thử nghiệm, nhằm bổ sung dữ liệu về muỗi bên cạnh
-      dữ liệu môi trường. Một trợ lý hỏi đáp về số liệu cũng đang được cân nhắc.
-    </p>
-    <p><a class="btn" href="/tin-tuc/">Đọc tin tức</a> <a class="btn" href="/lien-he/">Liên hệ</a></p>
-  </div>
+  </section>
 </Base>
 
 <style>
-  .cycle { list-style: none; counter-reset: step; display: grid; gap: 1.5rem; margin: 1.5rem 0 3rem; padding: 0; }
-  @media (min-width: 60rem) { .cycle { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; } }
-  .cycle li { counter-increment: step; padding: 1rem 1.25rem 0.5rem 0; border-top: 2px solid var(--ink); }
-  .cycle li::before { content: counter(step); display: block; margin-bottom: 0.5rem; font-family: var(--font-display); font-size: 2.2rem; line-height: 1; color: var(--eosin-ink); }
-  .cycle h3 { margin: 0 0 0.35rem; font-size: 1.2rem; }
-  .cycle p { margin: 0; color: var(--ink-soft); font-size: 0.95rem; }
+  section { margin-bottom: 3rem; }
+  /* không đệm phía trên: tiêu đề ngang hàng với tiêu đề các trang Tin tức, Liên hệ */
+  .hero { padding-bottom: 1rem; }
+  .hero .lead { max-width: none; }
+  /* ngắt dòng theo ý nghĩa chỉ khi đủ rộng để mỗi vế nằm gọn một dòng; hẹp hơn thì chữ tự xuống dòng */
+  @media (min-width: 56rem) { .hero .ln { display: block; } }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
+
+  .cards, .links, .chips, .flow { list-style: none; margin: 1rem 0 0; padding: 0; }
+  .cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
+  .cards li { border-radius: var(--radius);
+    padding: 1.25rem; background: var(--specimen); border: 1px solid var(--rule); border-top: 3px solid var(--methylene);
+    animation: up 0.6s var(--ease) both; animation-delay: calc(var(--i) * 70ms);
+  }
+  .cards svg, .flow svg { width: 2rem; height: 2rem; fill: none; stroke: var(--eosin-ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .cards h3 { margin: 0.6rem 0 0.35rem; font-size: 1.2rem; }
+  .cards p { margin: 0; color: var(--ink-soft); font-size: 0.95rem; text-align: justify; text-justify: inter-word; }
+  .audience li { border-top-color: var(--agar); }
+  .audience h3 { margin-top: 0; }
+
+  /* Sơ đồ 4 bước: xếp dọc trên mobile, ngang từ 52rem; mũi tên là hình CSS thuần (không ảnh, không script) */
+  .flow { display: grid; gap: 2rem; }
+  .flow li { border-radius: var(--radius); position: relative; padding: 1.25rem; background: var(--specimen); border: 1px solid var(--rule); animation: up 0.6s var(--ease) both; animation-delay: calc(var(--i) * 90ms); }
+  .flow li:not(:last-child)::after {
+    content: ''; position: absolute; width: 0.8rem; height: 0.8rem; border: solid var(--ink-soft); border-width: 0 2px 2px 0;
+    left: calc(50% - 0.4rem); bottom: -1.45rem; transform: rotate(45deg);
+  }
+  .step-no { position: absolute; top: 0.75rem; right: 1rem; font-family: var(--font-display); font-size: 1.8rem; line-height: 1; color: var(--muted); }
+  .flow h3 { margin: 0.6rem 0 0.35rem; font-size: 1.2rem; }
+  .flow p { margin: 0; color: var(--ink-soft); font-size: 0.95rem; }
+  @media (min-width: 52rem) {
+    .flow { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2.2rem; }
+    .flow li:not(:last-child)::after { left: auto; right: -1.5rem; bottom: auto; top: calc(50% - 0.4rem); transform: rotate(-45deg); }
+  }
+
+  .links li { padding: 0.35rem 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .chips li { padding: 0.3rem 0.8rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--specimen); color: var(--ink-soft); font-size: 0.9rem; }
+
+  .about { border-radius: var(--radius); padding: 1.25rem 1.5rem; background: var(--specimen); border: 1px solid var(--rule); border-left: 4px solid var(--eosin); }
+  .about h2 { font-size: 1.35rem; }
+  .about p { margin-bottom: 0; }
+
+  @keyframes up { from { opacity: 0; transform: translateY(0.75rem); } }
 </style>

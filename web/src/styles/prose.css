@@ -44,7 +44,7 @@
     font-size: 0.9em;
     background: var(--specimen);
     padding: 0.1em 0.35em;
-    border-radius: 2px;
+    border-radius: var(--radius);
 }
 
 .prose pre {
@@ -52,6 +52,7 @@
     background: var(--specimen);
     padding: 1rem;
     border-left: 3px solid var(--methylene);
+    border-radius: var(--radius);
 }
 
 .prose pre code {

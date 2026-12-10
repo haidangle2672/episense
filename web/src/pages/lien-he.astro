@@ -7,18 +7,28 @@ if (!SITE.contactEmail || SITE.contactEmail.includes('example.com')) {
 }
 const subject = encodeURIComponent('Liên hệ từ website EpiSense');
 ---
-<Base title="Liên hệ" description="Gửi câu hỏi, báo lỗi hoặc đề nghị hợp tác với EpiSense">
+<Base title="Liên hệ" description="Gửi câu hỏi, đề nghị hợp tác hoặc báo lỗi cho EpiSense, hệ thống giám sát muỗi thông minh bằng robot tự hành và IoT.">
   <div class="measure">
     <h1>Liên hệ</h1>
-    <p class="lead">Bạn có câu hỏi về EpiSense, muốn báo lỗi hoặc đề nghị hợp tác? Hãy gửi email và nêu rõ bạn cần gì.</p>
+    <p class="lead">Bạn quan tâm đến giám sát muỗi và môi trường, muốn hợp tác nghiên cứu, xin quyền xem dashboard hoặc báo lỗi? Hãy gửi email và nêu rõ bạn cần gì.</p>
     <p><a class="btn btn-primary" href={`mailto:${SITE.contactEmail}?subject=${subject}`}>Gửi email</a></p>
     <p class="muted">Hoặc viết trực tiếp tới {SITE.contactEmail}.</p>
 
     <h2>Nên viết gì trong email</h2>
     <ul>
-      <li>Bạn quan tâm đến phần nào: số liệu, thiết bị, hay hợp tác.</li>
+      <li>Bạn quan tâm đến phần nào: robot tuần tra, trạm cảm biến, số liệu hay hợp tác nghiên cứu.</li>
       <li>Nếu cần quyền xem dashboard, hãy nói rõ lý do và cách liên lạc lại với bạn.</li>
       <li>Nếu báo lỗi, ghi lại trang bạn đang xem và điều bạn thấy.</li>
     </ul>
+
+    <h2>Về người phụ trách</h2>
+    <p>
+      EpiSense là sản phẩm nghiên cứu thuộc Luận văn Thạc sĩ ngành Kỹ thuật Viễn thông, Trường Đại học Tôn Đức Thắng.
+      Tác giả: Lê Hải Đăng. Người hướng dẫn: TS. Lê Anh Vũ.
+    </p>
   </div>
 </Base>
+
+<style>
+  h2 { margin-top: 2rem; }
+</style>

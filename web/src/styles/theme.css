@@ -29,6 +29,7 @@
     --font-display: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
     --font-ui: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --radius: 6px; /* bo góc chung cho mọi khối, nút, ô nhập */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -108,7 +109,7 @@ a {
 :focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 3px;
-    border-radius: 2px;
+    border-radius: var(--radius);
 }
 
 ::selection {
@@ -248,6 +249,26 @@ a {
     margin: 0;
 }
 
+.footer-about {
+    flex: 1 1 32rem;
+    display: grid;
+    gap: 0.2rem;
+}
+
+.footer-about p {
+    max-width: none;
+}
+
+.footer-title {
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.footer-fine {
+    margin-top: 0.3rem;
+    font-size: 0.8rem;
+}
+
 .site-footer nav {
     display: flex;
     gap: 1.25rem;
@@ -264,7 +285,7 @@ button,
     color: var(--ink);
     background: transparent;
     border: 1px solid var(--ink);
-    border-radius: 2px;
+    border-radius: var(--radius);
     padding: 0.5rem 1rem;
     transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease);
 }
@@ -304,12 +325,16 @@ input {
     background: var(--specimen);
     border: 1px solid var(--rule);
     border-bottom-color: var(--ink-soft);
-    border-radius: 2px;
+    border-radius: var(--radius);
     padding: 0.55rem 0.7rem;
 }
 
 input:focus-visible {
     outline-offset: 1px;
+}
+
+form.login button {
+    font-size: 1.05rem;
 }
 
 form.login {
@@ -319,6 +344,7 @@ form.login {
 }
 
 form.login label {
+    font-size: 1.05rem;
     display: grid;
     gap: 0.3rem;
     font-weight: 500;

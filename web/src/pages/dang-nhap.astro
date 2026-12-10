@@ -1,8 +1,23 @@
 ---
 import Base from '../layouts/Base.astro';
 import LoginForm from '../components/LoginForm';
+import { SITE } from '../config/site';
 ---
 <Base title="Đăng nhập" description="Đăng nhập vào EpiSense" noindex>
   <h1>Đăng nhập</h1>
-  <LoginForm client:load />
+  <div class="login-box">
+    <LoginForm client:load />
+    <p class="login-help">
+      <strong>Bạn chưa có tài khoản?</strong><br />
+      <span class="nb">Liên hệ ngay <a href="/lien-he/">{SITE.contactEmail}</a> để được hỗ trợ.</span>
+    </p>
+  </div>
 </Base>
+
+<style>
+  /* ô đăng nhập nằm giữa trang; tiêu đề h1 giữ nguyên vị trí bên trái */
+  .login-box { width: min(24rem, 100%); margin: 2rem auto 0; }
+  .nb { white-space: nowrap; }
+  @media (max-width: 21rem) { .nb { white-space: normal; } } /* quá hẹp thì chịu xuống dòng thay vì tràn */
+  .login-help { margin: 1.5rem 0 0; font-size: clamp(0.6875rem, calc((100vw - 3rem) / 27.7), 0.85rem); text-align: left; /* dòng 2 dài khoảng 27,5em: co chữ theo màn hình để luôn đủ 2 dòng */ color: var(--ink-soft); }
+</style>
