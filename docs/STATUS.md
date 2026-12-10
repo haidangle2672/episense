@@ -21,7 +21,7 @@
 - Bước tiếp theo là **3.5**.
 
 ## Bước đang làm
-**2.6 — chatbot AI hỏi đáp dữ liệu (tool read-only)** — đã duyệt (2026-12-09, mọi người đăng nhập đều dùng được). 2.6a XONG (`api/app/chat_tools.py`, `python api/test_chat_tools.py`, thêm vào `api/test_sql.py`). Tiếp: 2.6b. **Cần có khóa API LLM trước 2.6b.**
+**2.6 — chatbot AI hỏi đáp dữ liệu (tool read-only)** — đã duyệt (2026-12-09, mọi người đăng nhập đều dùng được). 2.6a XONG (`api/app/chat_tools.py`, `python api/test_chat_tools.py`, thêm vào `api/test_sql.py`). 2.6b: code xong và test đạt với LLM giả (`api/app/chat.py`, `chat_loop.py`, `api/test_chat_loop.py`, `api/test_chat_http.py` trong `tools/test-pose.sh`); **chờ thử với khóa thật** trên máy dev. Tiếp: 2.6c (tab "Hỏi đáp", thêm nhãn `chat.ask` cho tab Người dùng). Chưa deploy server (chưa có giao diện).
 3.9 (rà soát hệ thống) đã duyệt nhưng để SAU CÙNG, làm một lần (danh sách trong ROADMAP).
 
 3.8 — XONG (2026-12-09): lượt tuần tra Gazebo thật đã hiện trên tab Robot ở production (800 điểm / 13 phút).
@@ -51,6 +51,7 @@ Quyết định của 3.5 (2026-12-07):
 - 2.7 monitoring / CI-CD / ADR / test, rồi 2.6 chatbot AI (tool read-only).
 
 ## Việc còn treo
+- Chatbot: thêm `LLM_API_KEY=` vào `.env.example`; đặt khóa thật trong `.env` (máy dev, server). Câu hỏi được ghi vào `audit_log` (admin xem được ở tab Người dùng).
 - Hiệu chuẩn nhiệt độ AHT21: kit đọc khoảng 34–35 °C là cao; so với nhiệt kế tham chiếu rồi lưu offset vào `devices.calibration`.
 - `ens_valid=2` (lần chạy đầu của ENS160) có thể kéo dài khoảng 1 giờ; dữ liệu giai đoạn này bị alerter2 bỏ qua có chủ ý.
 - `firmware/airnode/` chưa được commit (đang untracked); kiểm tra `secrets.h` nằm trong `.gitignore` trước khi `git add`.

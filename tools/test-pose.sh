@@ -60,7 +60,7 @@ check "telemetry của ESP32 vẫn vào, của máy ROS bị chặn" "SELECT cou
 echo "--- 3.8b: API bản đồ và lượt tuần tra"
 docker build -q -t episense-api-test api >/dev/null
 hash=$(docker run --rm episense-api-test python -c "from argon2 import PasswordHasher; print(PasswordHasher().hash('test-password-123'))")
-sql "INSERT INTO app_users (username, password_hash, role) VALUES ('view', '$hash', 'viewer')"
+sql "INSERT INTO app_users (username, password_hash, role) VALUES ('view', '$hash', 'viewer'), ('view2', '$hash', 'viewer')"
 # Lượt "air": 4 điểm ở giây 0, 2, 30, 60; lượt "long": nhiều hơn trần 2000 điểm
 sql "INSERT INTO robot_pose (time, site, device_id, run_id, map_id, x, y, yaw)
      SELECT date_trunc('second', now()) - interval '10 min' + s * interval '1 s', 'home', 'sim-t', 'air', 'm', i, 0, 0
@@ -77,10 +77,15 @@ API=episense-posetest-api
 trap 'docker stop $API $ING $DB $MQ >/dev/null 2>&1 || true' EXIT
 docker run -d --rm --name $API --network container:$MQ \
   -e DB_HOST=127.0.0.1 -e DB_NAME=episense -e API_DB_USER=api_ro -e API_DB_PASS=test -e API_RW_DB_PASS=test \
-  -e SESSION_SECRET=test-only-khong-dung-that-0123456789 -e MAPS_DIR=/tmp/maps episense-api-test >/dev/null
+  -e SESSION_SECRET=test-only-khong-dung-that-0123456789 -e MAPS_DIR=/tmp/maps \
+  -e LLM_API_KEY=test-key -e LLM_BASE_URL=http://127.0.0.1:9911 -e CHAT_PER_HOUR=5 -e CHAT_PER_DAY=6 episense-api-test >/dev/null
 timeout 60 bash -c "until docker exec $API python -c \"import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz')\" 2>/dev/null; do sleep 2; done" \
   || { docker logs --tail 40 $API; exit 1; }
 docker exec -i $API python - < api/test_patrol_http.py || { docker logs --tail 40 $API; exit 1; }
+echo "--- 2.6b: chatbot (LLM giả)"
+docker exec -i $API python - < api/test_chat_http.py || { docker logs --tail 40 $API; exit 1; }
+check "audit_log ghi cả câu hỏi lỗi, đúng trạng thái" "SELECT string_agg(detail->>'status', ',' ORDER BY id) FROM audit_log WHERE action = 'chat.ask'" "ok,ok,llm_error,too_many_rounds,ok,ok"
+check "audit_log không chứa khóa API" "SELECT count(*) FROM audit_log WHERE detail::text LIKE '%test-key%'" "0"
 docker exec -i $API python - < api/test_sql.py
 
 echo "--- ingestor khi thiếu bảng"
