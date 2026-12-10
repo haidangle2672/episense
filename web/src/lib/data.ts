@@ -2,6 +2,7 @@ import { errorText, type AdminRule, type AdminUser, type AuditEntry } from './ad
 import { api, refresh } from './auth';
 import { toPoints, type AirAlert, type SeriesRow } from './history';
 import type { OverviewDevice, RulesConfig } from './overview';
+import type { ChatReply } from './chat';
 import type { MapInfo, Patrol, PatrolRun } from './patrol';
 
 async function getJson<T>(path: string): Promise<T> {
@@ -40,17 +41,25 @@ export const fetchUsers = () => getJson<AdminUser[]>('/api/v1/admin/users');
 export const fetchAdminRules = () => getJson<AdminRule[]>('/api/v1/admin/rules');
 export const fetchAudit = () => getJson<AuditEntry[]>('/api/v1/admin/audit?limit=100');
 
-/** Gọi API thay đổi dữ liệu; lỗi thì ném Error mang câu đọc được. */
-export async function send(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: object): Promise<void> {
+/** Gọi API thay đổi dữ liệu, trả JSON của phản hồi; lỗi thì ném Error mang câu đọc được. */
+async function request(method: 'POST' | 'PATCH' | 'DELETE', path: string, body: object | undefined, lostText: string): Promise<unknown> {
     let r: Response;
     try {
         r = await api(path, { method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) });
     } catch {
         // không biết server đã nhận hay chưa: bảo người dùng xem lại thay vì bấm tiếp
-        throw new Error('Mất kết nối khi gửi. Tải lại danh sách để xem thay đổi đã được lưu chưa.');
+        throw new Error(lostText);
     }
-    if (r.ok) return;
+    if (r.ok) return r.json().catch(() => undefined);
     const detail = (await r.json().catch(() => null))?.detail;
     if (detail === 'csrf') void refresh(); // đăng nhập lại ở tab khác: lấy token mới, không tự gửi lại
     throw new Error(errorText(r.status, detail));
 }
+
+export async function send(method: 'POST' | 'PATCH' | 'DELETE', path: string, body?: object): Promise<void> {
+    await request(method, path, body, 'Mất kết nối khi gửi. Tải lại danh sách để xem thay đổi đã được lưu chưa.');
+}
+
+// ---- Hỏi đáp ----
+export const askChat = async (messages: { role: string; content: string }[]) =>
+    (await request('POST', '/api/v1/chat', { messages }, 'Mất kết nối khi gửi câu hỏi. Hãy thử lại.')) as ChatReply;

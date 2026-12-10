@@ -21,7 +21,7 @@
 - Bước tiếp theo là **3.5**.
 
 ## Bước đang làm
-**2.6 — chatbot AI hỏi đáp dữ liệu (tool read-only)** — đã duyệt (2026-12-09, mọi người đăng nhập đều dùng được). 2.6a XONG (`api/app/chat_tools.py`, `python api/test_chat_tools.py`, thêm vào `api/test_sql.py`). 2.6b: code xong và test đạt với LLM giả (`api/app/chat.py`, `chat_loop.py`, `api/test_chat_loop.py`, `api/test_chat_http.py` trong `tools/test-pose.sh`); **chờ thử với khóa thật** trên máy dev. Tiếp: 2.6c (tab "Hỏi đáp", thêm nhãn `chat.ask` cho tab Người dùng). Chưa deploy server (chưa có giao diện).
+**2.6 — chatbot AI hỏi đáp dữ liệu (tool read-only)** — đã duyệt (2026-12-09, mọi người đăng nhập đều dùng được). 2.6a XONG (`api/app/chat_tools.py`, `python api/test_chat_tools.py`, thêm vào `api/test_sql.py`). 2.6b: code xong và test đạt với LLM giả (`api/app/chat.py`, `chat_loop.py`, `api/test_chat_loop.py`, `api/test_chat_http.py` trong `tools/test-pose.sh`); đã thử với khóa thật trên máy dev. 2.6c: code xong (tab "Hỏi đáp": `web/src/components/dashboard/Chat.tsx`, `web/src/lib/chat.ts`, `web/test_chat.mjs`; nhãn `chat.ask` ở tab Người dùng); đã thử bằng Edge headless với API giả. **Chờ chạy thật trên máy dev, rồi deploy server** (cần `LLM_API_KEY` trong `.env` của server).
 3.9 (rà soát hệ thống) đã duyệt nhưng để SAU CÙNG, làm một lần (danh sách trong ROADMAP).
 
 3.8 — XONG (2026-12-09): lượt tuần tra Gazebo thật đã hiện trên tab Robot ở production (800 điểm / 13 phút).

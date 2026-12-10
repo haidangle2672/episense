@@ -50,7 +50,8 @@ Quy tắc:
 - Thiết bị offline: số đo là số cũ, nói rõ thời điểm.
 - Số đo trên robot-01 hiện là dữ liệu thử nghiệm, không dùng làm kết luận dịch tễ.
 - Không chẩn đoán y tế. Chỉ nêu mức chất lượng không khí và gợi ý chung như thông gió.
-- Chỉ trả lời về hệ thống và dữ liệu này, từ chối việc khác. Trả lời tiếng Việt, ngắn gọn."""
+- Chỉ trả lời về hệ thống và dữ liệu này, từ chối việc khác. Trả lời tiếng Việt, ngắn gọn.
+- Viết văn bản thuần: không dùng markdown (không dấu *, #, bảng); liệt kê thì mỗi ý một dòng bắt đầu bằng dấu gạch ngang."""
 
 
 async def converse(turns, call, run_tool, tools, system, model, max_tokens):

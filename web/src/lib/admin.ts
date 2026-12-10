@@ -71,10 +71,14 @@ const ACTION_LABEL: Record<string, string> = {
     'user.delete': 'Xóa người dùng',
     'user.upsert': 'Tạo hoặc sửa bằng dòng lệnh',
     'rule.update': 'Sửa luật cảnh báo',
+    'chat.ask': 'Hỏi chatbot',
 };
 export const actionLabel = (action: string) => ACTION_LABEL[action] ?? action;
 
 export function describeAudit({ action, detail }: Pick<AuditEntry, 'action' | 'detail'>): string {
+    if (action === 'chat.ask') {
+        return [detail.q && `“${detail.q}”`, detail.status && detail.status !== 'ok' && `lỗi: ${detail.status}`].filter(Boolean).join(' · ');
+    }
     if (action === 'rule.update') {
         return Object.keys(detail.after ?? {})
             .map((k) => `${humanize(k)}: ${detail.before?.[k]} → ${detail.after[k]}`)
