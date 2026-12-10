@@ -6,7 +6,6 @@ import { fetchOverview, fetchRules } from '../../lib/data';
 import { useLiveStream, type LiveState } from '../../lib/hooks';
 import { applyLive, type OverviewDevice, type RulesConfig } from '../../lib/overview';
 import AlertList from './AlertList';
-import Chat from './Chat';
 import History from './History';
 import Overview from './Overview';
 import Robot from './Robot';
@@ -26,7 +25,6 @@ const TABS: { id: string; label: string; perm?: string }[] = [
     { id: 'lich-su', label: 'Lịch sử' },
     { id: 'canh-bao', label: 'Cảnh báo' },
     { id: 'robot', label: 'Robot' },
-    { id: 'hoi-dap', label: 'Hỏi đáp' },
     { id: 'luat', label: 'Luật cảnh báo', perm: 'rules:write' },
     { id: 'nguoi-dung', label: 'Người dùng', perm: 'users:manage' },
 ];
@@ -110,8 +108,6 @@ export default function Shell() {
 
             {tab === 'nguoi-dung' ? (
                 <Users me={me!.user} />
-            ) : tab === 'hoi-dap' ? (
-                <Chat />
             ) : tab === 'luat' ? (
                 <Rules devices={devices ?? []} onSaved={() => setRulesSeq((n) => n + 1)} />
             ) : !devices ? (

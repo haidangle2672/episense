@@ -5,6 +5,7 @@ import '@fontsource/be-vietnam-pro/500.css';
 import '@fontsource/be-vietnam-pro/600.css';
 import '../styles/theme.css';
 import AuthNav from '../components/AuthNav';
+import ChatWidget from '../components/ChatWidget';
 import { SITE } from '../config/site';
 
 interface Props { title: string; description?: string; noindex?: boolean; type?: 'website' | 'article' }
@@ -71,5 +72,6 @@ const fullTitle = title === 'Trang chủ' ? `${SITE.name}: ${SITE.tagline}` : `$
         </nav>
       </div>
     </footer>
+    <ChatWidget client:idle />
   </body>
 </html>

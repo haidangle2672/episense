@@ -123,9 +123,9 @@ Duyệt ngày 2026-12-09. Làm ngay sau 3.8; 3.9 để sau cùng.
 - Gọi LLM qua HTTPS 443 từ `api` ra ngoài; khóa trong `.env` (`LLM_API_KEY`), không log. Địa chỉ gọi (`LLM_BASE_URL`) và tên model cấu hình bằng biến môi trường.
   Dữ liệu gửi ra ngoài: số đo, tên phòng, cảnh báo, câu hỏi. Không gửi tên đăng nhập, mật khẩu, email.
 - Chống lạm dụng/tốn phí (2.6b): giới hạn tin nhắn mỗi người mỗi giờ, trần toàn hệ thống mỗi ngày, độ dài câu hỏi, số vòng gọi tool, `max_tokens`. Ghi câu hỏi và tool đã gọi vào `audit_log`.
-- Bước con: 2.6a bộ tool + test (chưa cần LLM) · 2.6b endpoint chat + vòng gọi tool + giới hạn · 2.6c tab "Hỏi đáp" (hiện từng tool đã chạy).
+- Bước con: 2.6a bộ tool + test (chưa cần LLM) · 2.6b endpoint chat + vòng gọi tool + giới hạn · 2.6c giao diện chat (hiện từng tool đã chạy).
 - 2.6b đã làm: `POST /api/v1/chat` body `{messages:[{role,content}]}` (client chỉ gửi chữ, tối đa 8 tin, câu hỏi ≤1000 ký tự) → `{answer, tools:[{name,input,ok}], usage, remaining}`; không streaming. Model mặc định `claude-haiku-5-5` (`LLM_MODEL`), tối đa 4 lượt tool, `max_tokens` 800. Giới hạn 20 câu/người/giờ và 200 câu/ngày cả hệ thống (`CHAT_PER_HOUR`, `CHAT_PER_DAY`), đếm từ `audit_log` (action `chat.ask`, ghi cả câu lỗi). Chưa cấu hình khóa thì trả 503.
-- 2.6c đã làm: tab "Hỏi đáp" (mọi người đăng nhập đều thấy): gợi ý câu hỏi, hiện các bước tra dữ liệu dưới mỗi câu trả lời, báo rõ dữ liệu gửi tới Anthropic, giữ hội thoại khi đổi tab (mất khi tải lại trang), văn bản thuần (không render markdown).
+- 2.6c đã làm (đổi 2026-12-10 từ tab sang khung nổi): nút tròn góc dưới phải ở mọi trang (chữ "Mở trợ lý AI" khi rê chuột), bấm ra khung chat; chỉ hiện khi đã đăng nhập (mọi role); gợi ý câu hỏi, hiện các bước tra dữ liệu dưới mỗi câu trả lời, báo rõ dữ liệu gửi tới Anthropic, hội thoại giữ ở `sessionStorage` (qua trang và tải lại, mất khi đóng tab/đăng xuất), văn bản thuần (không render markdown). Dashboard không còn tab "Hỏi đáp".
 - Xong 2.6a khi: `python api/test_chat_tools.py` đạt và `tools/test-pose.sh` đạt (tool chạy trên DB thật bằng `api_ro`).
 
 ## Ngoài phạm vi hiện tại (đừng tự làm khi chưa được yêu cầu)

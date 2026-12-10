@@ -1,4 +1,4 @@
-// Logic thuần của tab Hỏi đáp: node test được (web/test_chat.mjs).
+// Logic thuần của khung chat nổi (ChatWidget): node test được (web/test_chat.mjs).
 export type ToolStep = { name: string; input: Record<string, unknown> | null; ok: boolean };
 export type Turn = { role: 'user' | 'assistant'; content: string; tools?: ToolStep[] };
 export type ChatReply = { answer: string; tools: ToolStep[]; remaining: number };
