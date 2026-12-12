@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 290" role="img">
+<title>Đường đi của số đo: thiết bị gửi qua kênh mã hóa TLS, máy chủ kiểm tra danh tính và quyền ghi rồi lưu vào cơ sở dữ liệu</title>
+<style>
+:root{--bg:#131a35;--ink:#e7ecf7;--soft:#b7c0da;--rule:#263052;--a:#6cc2ff;--b:#ff7a9c;--c:#5fd3bc;--on:#0c1226;
+--l1:#47b7f1;--l2:#41edc2;--l3:#f2ca1b;--l4:#f98662;--l5:#c35c9b;--k1:#0c1226;--k2:#0c1226;--k3:#0c1226;--k4:#0c1226;--k5:#0c1226}
+text{font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;fill:var(--ink)}
+.s{fill:var(--soft)}.b{font-weight:600}.c{text-anchor:middle}
+</style>
+<rect width="800" height="290" fill="var(--bg)"/>
+
+<text x="20" y="48" font-size="22" class="b">Đường đi của một số đo</text>
+<rect x="20" y="100" width="150" height="90" rx="8" fill="var(--bg)" stroke="var(--a)" stroke-width="2"/>
+<text x="95" y="140" font-size="16" class="c b">Thiết bị ESP32</text><text x="95" y="166" font-size="14.5" class="c s">1 tài khoản riêng</text>
+<rect x="190" y="118" width="260" height="54" rx="27" fill="var(--a)" opacity=".18"/>
+<rect x="190" y="118" width="260" height="54" rx="27" fill="none" stroke="var(--a)" stroke-width="2" stroke-dasharray="2 0"/>
+<text x="320" y="142" font-size="16" class="c b">Mã hóa TLS qua Internet</text><text x="320" y="162" font-size="13.5" class="c s">kiểm tra chứng chỉ máy chủ</text>
+<rect x="470" y="100" width="170" height="90" rx="8" fill="var(--bg)" stroke="var(--a)" stroke-width="2"/>
+<text x="555" y="136" font-size="16" class="c b">Máy chủ</text><text x="555" y="158" font-size="14" class="c s">kiểm tra danh tính,</text><text x="555" y="176" font-size="14" class="c s">chỉ cho ghi đúng kênh</text>
+<rect x="660" y="100" width="120" height="90" rx="8" fill="var(--bg)" stroke="var(--a)" stroke-width="2"/>
+<text x="720" y="140" font-size="16" class="c b">Cơ sở</text><text x="720" y="162" font-size="16" class="c b">dữ liệu</text>
+<path d="M172 145h16m-5-5l5 5l-5 5M452 145h16m-5-5l5 5l-5 5M642 145h16m-5-5l5 5l-5 5" fill="none" stroke="var(--soft)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="20" y="240" font-size="15" class="s">Lộ mật khẩu của một thiết bị cũng không giả mạo được thiết bị khác,</text>
+<text x="20" y="262" font-size="15" class="s">vì mỗi thiết bị chỉ được ghi vào kênh mang tên nó.</text>
+</svg>

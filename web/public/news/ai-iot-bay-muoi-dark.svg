@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" role="img">
+<title>Quy trình bẫy muỗi thông minh: chụp ảnh, AI nhận diện tại chỗ, chỉ gửi kết quả về máy chủ, hiển thị bản đồ và cảnh báo</title>
+<style>
+:root{--bg:#131a35;--ink:#e7ecf7;--soft:#b7c0da;--rule:#263052;--a:#6cc2ff;--b:#ff7a9c;--c:#5fd3bc;--on:#0c1226;
+--l1:#47b7f1;--l2:#41edc2;--l3:#f2ca1b;--l4:#f98662;--l5:#c35c9b;--k1:#0c1226;--k2:#0c1226;--k3:#0c1226;--k4:#0c1226;--k5:#0c1226}
+text{font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;fill:var(--ink)}
+.s{fill:var(--soft)}.b{font-weight:600}.c{text-anchor:middle}
+</style>
+<rect width="800" height="300" fill="var(--bg)"/>
+
+<text x="16" y="52" font-size="22" class="b">Bẫy thông minh: AI chạy ngay tại thiết bị</text>
+<text x="16" y="82" font-size="16" class="s">Từ ảnh côn trùng đến thông tin dùng được cho giám sát</text>
+<rect x="16" y="110" width="140" height="96" rx="8" fill="var(--bg)" stroke="var(--a)" stroke-width="2"/><text x="86" y="150" font-size="16" class="c b">Bẫy hoặc camera</text><text x="86" y="176" font-size="14.5" class="c s">chụp ảnh côn trùng</text><path d="M158 158h12m-5-5l5 5l-5 5" fill="none" stroke="var(--soft)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="172" y="110" width="140" height="96" rx="8" fill="var(--bg)" stroke="var(--a)" stroke-width="2"/><text x="242" y="150" font-size="16" class="c b">Mô hình AI</text><text x="242" y="176" font-size="14.5" class="c s">nhận diện tại chỗ</text><path d="M314 158h12m-5-5l5 5l-5 5" fill="none" stroke="var(--soft)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="328" y="110" width="140" height="96" rx="8" fill="var(--bg)" stroke="var(--a)" stroke-width="2"/><text x="398" y="150" font-size="16" class="c b">Chỉ gửi kết quả</text><text x="398" y="176" font-size="14.5" class="c s">loài, số lượng, giờ</text><path d="M470 158h12m-5-5l5 5l-5 5" fill="none" stroke="var(--soft)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="484" y="110" width="140" height="96" rx="8" fill="var(--bg)" stroke="var(--a)" stroke-width="2"/><text x="554" y="150" font-size="16" class="c b">Máy chủ</text><text x="554" y="176" font-size="14.5" class="c s">lưu và tổng hợp</text><path d="M626 158h12m-5-5l5 5l-5 5" fill="none" stroke="var(--soft)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="640" y="110" width="140" height="96" rx="8" fill="var(--bg)" stroke="var(--a)" stroke-width="2"/><text x="710" y="150" font-size="16" class="c b">Bản đồ, cảnh báo</text><text x="710" y="176" font-size="14.5" class="c s">phát hiện điểm nóng</text>
+<text x="16" y="256" font-size="15" class="s">Ảnh gốc không cần gửi đi: tiết kiệm băng thông và giữ riêng tư. Khó nhất vẫn là bước đầu, bắt được muỗi.</text>
+</svg>

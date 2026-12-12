@@ -1,62 +1,43 @@
 /* Lam kính: bảng màu nhuộm hiển vi, trường sáng và trường tối */
 :root {
-    color-scheme: light dark;
-    --glass: #eaf1f0;
-    --specimen: #fafcfb;
-    --ink: #26234f;
-    --ink-soft: #4b4a73;
-    --muted: #5b6080;
-    --rule: #cfdad8;
-    --eosin: #d4506f;
-    --eosin-ink: #b0304f;
-    --methylene: #2468a8;
-    --agar: #2a9d8f;
-    --agar-ink: #1b6f65;
-    --amber: #c98a1b;
-    --amber-ink: #8a5a00;
-    --focus: #2468a8;
+    color-scheme: light dark; /* theo hệ điều hành; data-theme (nút chuyển) ghi đè bên dưới */
+    --glass: light-dark(#eaf1f0, #0c1226);
+    --specimen: light-dark(#fafcfb, #131a35);
+    --ink: light-dark(#26234f, #e7ecf7);
+    --ink-soft: light-dark(#4b4a73, #b7c0da);
+    --muted: light-dark(#5b6080, #8e98b8);
+    --rule: light-dark(#cfdad8, #263052);
+    --eosin: light-dark(#d4506f, #ff7a9c);
+    --eosin-ink: light-dark(#b0304f, #ff7a9c);
+    --methylene: light-dark(#2468a8, #6cc2ff);
+    --agar: light-dark(#2a9d8f, #5fd3bc);
+    --agar-ink: light-dark(#1b6f65, #5fd3bc);
+    --amber: light-dark(#c98a1b, #f2b84b);
+    --amber-ink: light-dark(#8a5a00, #f2b84b);
+    --focus: light-dark(#2468a8, #6cc2ff);
     /* 5 bậc chất lượng không khí; -ink là màu chữ đặt trên nền bậc đó */
-    --lv1: #2a669f;
-    --lv2: #1b9579;
-    --lv3: #b17000;
-    --lv4: #af2b25;
-    --lv5: #7a1f5c;
-    --lv1-ink: #fff;
+    --lv1: light-dark(#2a669f, #47b7f1);
+    --lv2: light-dark(#1b9579, #41edc2);
+    --lv3: light-dark(#b17000, #f2ca1b);
+    --lv4: light-dark(#af2b25, #f98662);
+    --lv5: light-dark(#7a1f5c, #c35c9b);
+    --lv1-ink: light-dark(#fff, #0c1226);
     --lv2-ink: #0c1226;
     --lv3-ink: #0c1226;
-    --lv4-ink: #fff;
-    --lv5-ink: #fff;
+    --lv4-ink: light-dark(#fff, #0c1226);
+    --lv5-ink: light-dark(#fff, #0c1226);
     --font-display: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
     --font-ui: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
     --radius: 6px; /* bo góc chung cho mọi khối, nút, ô nhập */
 }
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        --glass: #0c1226;
-        --specimen: #131a35;
-        --ink: #e7ecf7;
-        --ink-soft: #b7c0da;
-        --muted: #8e98b8;
-        --rule: #263052;
-        --eosin: #ff7a9c;
-        --eosin-ink: #ff7a9c;
-        --methylene: #6cc2ff;
-        --agar: #5fd3bc;
-        --agar-ink: #5fd3bc;
-        --amber: #f2b84b;
-        --amber-ink: #f2b84b;
-        --focus: #6cc2ff;
-        --lv1: #47b7f1;
-        --lv2: #41edc2;
-        --lv3: #f2ca1b;
-        --lv4: #f98662;
-        --lv5: #c35c9b;
-        --lv1-ink: #0c1226;
-        --lv4-ink: #0c1226;
-        --lv5-ink: #0c1226;
-    }
+:root[data-theme='light'] {
+    color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+    color-scheme: dark;
 }
 
 *,
@@ -215,6 +196,35 @@ a {
 .auth-slot {
     margin-left: auto;
     font-size: 0.95rem;
+}
+
+.theme-toggle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.1rem;
+    height: 2.1rem;
+    padding: 0;
+}
+
+.theme-toggle svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* sáng: hiện mặt trăng (bấm để sang tối); tối: hiện mặt trời */
+.theme-toggle .i-sun,
+.theme-toggle[data-mode='dark'] .i-moon {
+    display: none;
+}
+
+.theme-toggle[data-mode='dark'] .i-sun {
+    display: block;
 }
 
 .auth-slot button {

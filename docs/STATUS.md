@@ -33,6 +33,7 @@ Chưa có bước đang làm. Việc kế tiếp là **3.9** (xem "Bước tiế
 - Trang Giới thiệu theo `docs/gioi-thieu-spec.md` (hero, 6 thẻ tính năng, sơ đồ 4 bước, đối tượng, công nghệ, "Về dự án"); footer 4 dòng có thông tin luận văn trên mọi trang.
 - Trang chủ (giữ biểu đồ động, đổi chữ + mục "EpiSense làm gì?"), Liên hệ, Đăng nhập (form giữa trang, có dòng hướng dẫn liên hệ khi chưa có tài khoản); `SITE.tagline` đổi theo.
 - Bo góc chung `--radius: 6px` trong `web/src/styles/theme.css` cho toàn site.
+- Công tắc sáng/tối ở thanh đầu trang (`Base.astro`): mặc định theo hệ điều hành, bấm thì lưu `localStorage['theme']` và đặt `data-theme` trên `<html>`. Màu khai báo một lần bằng `light-dark()` trong `theme.css`; ảnh tin tức có hai bản `x.svg` / `x-dark.svg` (script đổi `src`). Chưa có lựa chọn "theo hệ điều hành" sau khi đã bấm; muốn quay lại thì xóa `theme` trong localStorage.
 3.9 (rà soát hệ thống) đã duyệt nhưng để SAU CÙNG, làm một lần (danh sách trong ROADMAP).
 
 3.8 — XONG (2026-12-09): lượt tuần tra Gazebo thật đã hiện trên tab Robot ở production (800 điểm / 13 phút).

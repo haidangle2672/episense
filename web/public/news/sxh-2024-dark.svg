@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 380" role="img">
+<title>Sốt xuất huyết toàn cầu năm 2024: hơn 14 triệu ca, hơn 100 quốc gia, hơn 10.000 ca tử vong</title>
+<style>
+:root{--bg:#131a35;--ink:#e7ecf7;--soft:#b7c0da;--rule:#263052;--a:#6cc2ff;--b:#ff7a9c;--c:#5fd3bc;--on:#0c1226;
+--l1:#47b7f1;--l2:#41edc2;--l3:#f2ca1b;--l4:#f98662;--l5:#c35c9b;--k1:#0c1226;--k2:#0c1226;--k3:#0c1226;--k4:#0c1226;--k5:#0c1226}
+text{font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;fill:var(--ink)}
+.s{fill:var(--soft)}.b{font-weight:600}.c{text-anchor:middle}
+</style>
+<rect width="800" height="380" fill="var(--bg)"/>
+
+<text x="40" y="52" font-size="24" class="b">Sốt xuất huyết toàn cầu, năm 2024</text>
+<text x="40" y="150" font-size="54" class="b" style="fill:var(--a)">&gt;14 triệu</text>
+<text x="40" y="182" font-size="17" class="s">ca được báo cáo cho WHO</text>
+<text x="300" y="150" font-size="54" class="b" style="fill:var(--b)">&gt;100</text>
+<text x="300" y="182" font-size="17" class="s">quốc gia có ca bệnh</text>
+<text x="540" y="150" font-size="54" class="b" style="fill:var(--c)">&gt;10.000</text>
+<text x="540" y="182" font-size="17" class="s">ca tử vong</text>
+<text x="40" y="244" font-size="17">Phần của khu vực châu Mỹ trong tổng số ca báo cáo</text>
+<rect x="40" y="256" width="720" height="34" rx="6" fill="var(--rule)"/>
+<rect x="40" y="256" width="648" height="34" rx="6" fill="var(--a)"/>
+<text x="56" y="280" font-size="18" class="b" style="fill:var(--on)">hơn 90%</text>
+<text x="40" y="340" font-size="14.5" class="s">Nguồn: WHO, Weekly Epidemiological Record (cập nhật tình hình sốt xuất huyết 2024). Số liệu làm tròn;</text>
+<text x="40" y="360" font-size="14.5" class="s">các nguồn khác nhau chênh nhau chút ít tùy thời điểm chốt số liệu.</text>
+</svg>

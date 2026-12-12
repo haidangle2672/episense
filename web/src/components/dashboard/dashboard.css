@@ -765,8 +765,12 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
 
 /* nền tối: đảo ảnh bản đồ để màu bậc của nền tối vẫn đủ tương phản */
 
+:root[data-theme='dark'] .floor image {
+    filter: invert(0.92);
+}
+
 @media (prefers-color-scheme: dark) {
-    .floor image {
+    :root:not([data-theme='light']) .floor image {
         filter: invert(0.92);
     }
 }

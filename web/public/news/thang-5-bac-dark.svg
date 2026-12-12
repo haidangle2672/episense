@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 300" role="img">
+<title>Thang 5 bậc chất lượng không khí trên dashboard EpiSense, kèm cận dưới của TVOC và eCO2</title>
+<style>
+:root{--bg:#131a35;--ink:#e7ecf7;--soft:#b7c0da;--rule:#263052;--a:#6cc2ff;--b:#ff7a9c;--c:#5fd3bc;--on:#0c1226;
+--l1:#47b7f1;--l2:#41edc2;--l3:#f2ca1b;--l4:#f98662;--l5:#c35c9b;--k1:#0c1226;--k2:#0c1226;--k3:#0c1226;--k4:#0c1226;--k5:#0c1226}
+text{font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;fill:var(--ink)}
+.s{fill:var(--soft)}.b{font-weight:600}.c{text-anchor:middle}
+</style>
+<rect width="800" height="300" fill="var(--bg)"/>
+
+<text x="20" y="48" font-size="22" class="b">Thang 5 bậc trên dashboard</text>
+<text x="20" y="74" font-size="15" class="s">Màu luôn đi kèm số bậc và tên bậc. Dưới mỗi bậc là cận dưới của TVOC (ppb) và eCO2 (ppm).</text>
+<rect x="20" y="96" width="146" height="84" rx="8" style="fill:var(--l1)"/><text x="93" y="134" font-size="30" class="c b" style="fill:var(--k1)">1</text><text x="93" y="162" font-size="15" class="c b" style="fill:var(--k1)">Rất tốt</text><text x="93" y="208" font-size="15" class="c">TVOC &lt; 65</text><text x="93" y="230" font-size="15" class="c">eCO2 &lt; 600</text><rect x="174" y="96" width="146" height="84" rx="8" style="fill:var(--l2)"/><text x="247" y="134" font-size="30" class="c b" style="fill:var(--k2)">2</text><text x="247" y="162" font-size="15" class="c b" style="fill:var(--k2)">Tốt</text><text x="247" y="208" font-size="15" class="c">TVOC ≥ 65</text><text x="247" y="230" font-size="15" class="c">eCO2 ≥ 600</text><rect x="328" y="96" width="146" height="84" rx="8" style="fill:var(--l3)"/><text x="401" y="134" font-size="30" class="c b" style="fill:var(--k3)">3</text><text x="401" y="162" font-size="15" class="c b" style="fill:var(--k3)">Trung bình</text><text x="401" y="208" font-size="15" class="c">TVOC ≥ 220</text><text x="401" y="230" font-size="15" class="c">eCO2 ≥ 800</text><rect x="482" y="96" width="146" height="84" rx="8" style="fill:var(--l4)"/><text x="555" y="134" font-size="30" class="c b" style="fill:var(--k4)">4</text><text x="555" y="162" font-size="15" class="c b" style="fill:var(--k4)">Kém</text><text x="555" y="208" font-size="15" class="c">TVOC ≥ 650</text><text x="555" y="230" font-size="15" class="c">eCO2 ≥ 1000</text><rect x="636" y="96" width="146" height="84" rx="8" style="fill:var(--l5)"/><text x="709" y="134" font-size="30" class="c b" style="fill:var(--k5)">5</text><text x="709" y="162" font-size="15" class="c b" style="fill:var(--k5)">Không lành mạnh</text><text x="709" y="208" font-size="15" class="c">TVOC ≥ 2200</text><text x="709" y="230" font-size="15" class="c">eCO2 ≥ 1500</text>
+<text x="20" y="276" font-size="13.5" class="s">Bậc càng cao thì chất lượng không khí càng kém.</text>
+</svg>
