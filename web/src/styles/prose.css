@@ -75,8 +75,20 @@
 }
 
 .prose img {
-    max-width: 100%;
+    display: block;
+    width: 100%;
     height: auto;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+}
+
+/* chú thích hình: đoạn nghiêng ngay sau ảnh */
+.prose p:has(> img) + p > em:only-child {
+    display: block;
+    text-align: center;
+    font-family: var(--font-ui);
+    font-size: 0.85rem;
+    color: var(--muted);
 }
 
 .prose {

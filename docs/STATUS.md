@@ -1,7 +1,7 @@
 # EpiSense — Trạng thái hiện tại
 
 > Cập nhật file này sau mỗi bước xong (Claude đề xuất nội dung, tôi duyệt rồi commit).
-> Cập nhật lần cuối: 2026-12-09
+> Cập nhật lần cuối: 2026-12-10
 
 ## Đang chạy
 - Production: server mới (Debian 13, user `danglh`, `~/episense`), IP tĩnh. https://episense.io.vn, grafana.episense.io.vn và `/api` hoạt động.
@@ -21,7 +21,18 @@
 - Bước tiếp theo là **3.5**.
 
 ## Bước đang làm
-**2.6 — chatbot AI hỏi đáp dữ liệu (tool read-only)** — đã duyệt (2026-12-09, mọi người đăng nhập đều dùng được). 2.6a XONG (`api/app/chat_tools.py`, `python api/test_chat_tools.py`, thêm vào `api/test_sql.py`). 2.6b: code xong và test đạt với LLM giả (`api/app/chat.py`, `chat_loop.py`, `api/test_chat_loop.py`, `api/test_chat_http.py` trong `tools/test-pose.sh`); đã thử với khóa thật trên máy dev. 2.6c: XONG và đã chạy trên server. Đổi giao diện (2026-12-10): bỏ tab "Hỏi đáp", thay bằng khung chat nổi ở mọi trang (`web/src/components/ChatWidget.tsx` + `.css`, gắn trong `Base.astro`; `web/src/lib/chat.ts`, `web/test_chat.mjs`; nhãn `chat.ask` ở tab Người dùng). Khách chưa đăng nhập vẫn thấy nút tròn, bấm ra lời mời đăng nhập (không có ở trang đăng nhập); gợi ý đổi theo tab dashboard (`suggestionsFor` trong `web/src/lib/chat.ts`); hội thoại lưu ở `sessionStorage` (qua trang, mất khi đóng tab hoặc đăng xuất). Đã thử bằng Edge headless với API giả; **chờ deploy bản khung nổi lên server** (`bash tools/build-web.sh`, không đổi api).
+Chưa có bước đang làm. Việc kế tiếp là **3.9** (xem "Bước tiếp theo").
+
+**2.6 — chatbot AI hỏi đáp dữ liệu (tool read-only)** — XONG (2026-12-10), đã chạy trên server.
+- Backend: `api/app/chat_tools.py` (5 tool chỉ đọc), `chat_loop.py`, `chat.py`; test `api/test_chat_tools.py`, `api/test_chat_loop.py`, `api/test_chat_http.py` (trong `tools/test-pose.sh`). Giới hạn 20 câu/người/giờ, 200 câu/ngày; câu hỏi ghi vào `audit_log` (nhãn `chat.ask`, admin xem ở tab Người dùng).
+- Giao diện: khung chat nổi ở mọi trang (`web/src/components/ChatWidget.tsx` + `.css`, gắn trong `Base.astro`; logic thuần `web/src/lib/chat.ts`, test `web/test_chat.mjs`). Nút tròn góc dưới phải, chữ "Mở trợ lý AI" khi rê chuột. Đã bỏ tab "Hỏi đáp" khỏi dashboard.
+- Khách chưa đăng nhập vẫn thấy nút, bấm ra lời mời đăng nhập (ẩn ở trang đăng nhập). Gợi ý câu hỏi đổi theo tab dashboard (`suggestionsFor`). Hội thoại lưu ở `sessionStorage` (qua trang, mất khi đóng tab hoặc đăng xuất).
+- Giới hạn đã biết: không streaming; dòng "Còn N câu trong giờ này" chỉ hiện sau câu hỏi đầu tiên của mỗi lần tải trang.
+
+**Trang công khai — XONG (2026-12-10), đã deploy.** Viết lại theo hướng giám sát muỗi bằng robot tự hành + IoT:
+- Trang Giới thiệu theo `docs/gioi-thieu-spec.md` (hero, 6 thẻ tính năng, sơ đồ 4 bước, đối tượng, công nghệ, "Về dự án"); footer 4 dòng có thông tin luận văn trên mọi trang.
+- Trang chủ (giữ biểu đồ động, đổi chữ + mục "EpiSense làm gì?"), Liên hệ, Đăng nhập (form giữa trang, có dòng hướng dẫn liên hệ khi chưa có tài khoản); `SITE.tagline` đổi theo.
+- Bo góc chung `--radius: 6px` trong `web/src/styles/theme.css` cho toàn site.
 3.9 (rà soát hệ thống) đã duyệt nhưng để SAU CÙNG, làm một lần (danh sách trong ROADMAP).
 
 3.8 — XONG (2026-12-09): lượt tuần tra Gazebo thật đã hiện trên tab Robot ở production (800 điểm / 13 phút).
@@ -47,11 +58,14 @@ Quyết định của 3.5 (2026-12-07):
 - Màu bậc 1→5, nền tối: `#47B7F1` `#41EDC2` `#F2CA1B` `#F98662` `#C35C9B` (chữ trên nhãn: `#0C1226`). Nhãn luôn kèm số và tên bậc.
 
 ## Bước tiếp theo (dự kiến, theo thứ tự)
-- 3.9 tích hợp và rà soát toàn hệ thống (sau 2.6).
-- 2.7 monitoring / CI-CD / ADR / test, rồi 2.6 chatbot AI (tool read-only).
+- 3.9 tích hợp và rà soát toàn hệ thống (3.9a–e, đã duyệt, làm một lần).
+- 2.7 monitoring / CI-CD / ADR / test (tùy chọn).
 
 ## Việc còn treo
-- Chatbot: thêm `LLM_API_KEY=` vào `.env.example`; đặt khóa thật trong `.env` (máy dev, server). Câu hỏi được ghi vào `audit_log` (admin xem được ở tab Người dùng).
+- Chatbot: kiểm tra `.env.example` đã có dòng `LLM_API_KEY=` (không chứa khóa thật) rồi commit; theo dõi chi phí ở Anthropic Console.
+- Nội dung trang công khai chưa khớp hệ thống thật: trang Giới thiệu nói về nhận diện muỗi bằng AI (YOLO), robot ưu tiên nơi dễ có muỗi, đếm muỗi, nhưng các phần này chưa có (tạm thời chưa xử lý theo ý chủ dự án). Cân nhắc thêm một câu lưu ý "không chẩn đoán hay dự báo bệnh" (trang cũ có, trang mới không).
+- Tin tức (2026-12-12): viết lại 2 bài cũ và thêm 3 bài (sốt xuất huyết 2024, nhiệt độ/độ ẩm và muỗi vằn, bẫy thông minh + AI) trong `web/src/content/news/`; ảnh minh họa là SVG tự vẽ ở `web/public/news/`. **Cần tự kiểm tra trước khi công bố:** trang WHO và hai nguồn nhiệt độ (Prasad 2024, tổng quan Raza/Pora/Iba) không mở được lúc biên soạn, số liệu lấy từ kết quả tìm kiếm; chỉ hai bài Liu 2023 và Oliveira–Mafra 2024 đã đọc phần tóm tắt gốc.
+- Bảng `.episodes` (danh sách đợt cảnh báo) chưa bo góc vì `border-collapse`; muốn bo thì bọc bảng trong khung.
 - Hiệu chuẩn nhiệt độ AHT21: kit đọc khoảng 34–35 °C là cao; so với nhiệt kế tham chiếu rồi lưu offset vào `devices.calibration`.
 - `ens_valid=2` (lần chạy đầu của ENS160) có thể kéo dài khoảng 1 giờ; dữ liệu giai đoạn này bị alerter2 bỏ qua có chủ ý.
 - `firmware/airnode/` chưa được commit (đang untracked); kiểm tra `secrets.h` nằm trong `.gitignore` trước khi `git add`.

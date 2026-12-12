@@ -17,7 +17,7 @@ quan sát (log có cấu trúc, metrics) · chất lượng (test, OpenAPI, ADR)
 ## Lộ trình 2 — Lên Internet (XONG phần chính)
 2.1 Telegram · 2.2 REST API read-only · 2.3 SSE realtime · 2.4 VPS + domain episense.io.vn + Caddy HTTPS + login ·
 2.5 website Astro + React islands (dashboard, trang công khai)
-Còn lại, chuyển sang sau Lộ trình 3: 2.6 chatbot AI (tool read-only) · 2.7 monitoring/CI-CD/ADR/test (tùy chọn)
+Còn lại, chuyển sang sau Lộ trình 3: 2.6 chatbot AI (tool read-only) — XONG 2026-12-10 · 2.7 monitoring/CI-CD/ADR/test (tùy chọn)
 
 ## Lộ trình 3 — Nâng cấp phần cứng & cảnh báo chất lượng không khí (ĐANG LÀM)
 Quyết định đã chốt:
