@@ -7,7 +7,7 @@
 - Production: server mới (Debian 13, user `danglh`, `~/episense`), IP tĩnh. https://episense.io.vn, grafana.episense.io.vn và `/api` hoạt động.
 - Cổng **8883** đã mở từ Internet; ESP32 kết nối được tới MQTT broker (TLS).
 - Services: mosquitto, db, ingestor, grafana, alerter2, api, caddy. (`alerter` cũ đã gỡ ở 3.9a.)
-- DB migration đã áp dụng đến `009` (005 air quality + devices, 006 alert_rules + air_alert_events, 007 health alerts, 008 quản lý user, 009 vị trí robot).
+- DB migration đã áp dụng đến `009` (005 air quality + devices, 006 alert_rules + air_alert_events, 007 health alerts, 008 quản lý user, 009 vị trí robot); `010` (role `ingestor`) chưa áp dụng trên server.
 - Thiết bị: `node-01..03` (Phòng 1–3, gửi 15 s), `robot-01` (gửi 2 s), payload v2.
 
 ## Đã xong và đã test đạt
@@ -35,6 +35,7 @@ Chưa có: 3.9 đã xong, chờ chọn việc tiếp theo.
   - `restore-db.sh`/`restore-test.sh` đếm thêm `devices`, `alert_rules`, `air_alert_events`, `robot_pose`; khôi phục thử trên dev đạt. Ảnh bản đồ `maps/` không nằm trong backup (bản gốc ở máy ROS).
   - `.gitignore`: `secrets.h` ở mọi thư mục, `__pycache__/`; `firmware/airnode/` đã commit.
 - 3.9e XONG: cập nhật `CLAUDE.md` và `.claude/rules/backend.md` theo hệ thống hiện tại. ADR (tùy chọn) chưa viết.
+- 3.9f XONG trong repo (2026-12-14), **chờ deploy server**: `ingestor` dùng role DB riêng (chỉ ghi số đo, migration `010`) thay cho tài khoản chủ DB. Cần biến `INGESTOR_DB_PASSWORD` trong `.env` ở **mọi máy**; thiếu thì `docker compose` dừng ngay. Thứ tự: thêm biến, `up -d db`, chạy `010`, rồi build lại `ingestor`.
 
 **2.6 — chatbot AI hỏi đáp dữ liệu (tool read-only)** — XONG (2026-12-10), đã chạy trên server.
 - Backend: `api/app/chat_tools.py` (5 tool chỉ đọc), `chat_loop.py`, `chat.py`; test `api/test_chat_tools.py`, `api/test_chat_loop.py`, `api/test_chat_http.py` (trong `tools/test-pose.sh`). Giới hạn 20 câu/người/giờ, 200 câu/ngày; câu hỏi ghi vào `audit_log` (nhãn `chat.ask`, admin xem ở tab Người dùng).
@@ -75,7 +76,6 @@ Quyết định của 3.5 (2026-12-07):
 - 2.7 monitoring / CI-CD / ADR / test (tùy chọn).
 
 ## Việc còn treo
-- `ingestor` còn nối DB bằng `POSTGRES_USER` (tài khoản chủ DB): nên tạo role `ingestor` chỉ được ghi `telemetry`, `device_status`, `robot_pose` (cần migration `010`).
 - Bài tin "kênh mã hóa" (26/11) còn nói lệnh điều khiển được thử lại, trong khi hiện không thành phần nào gửi `cmd`.
 - `Document/Tutorial.md`: mục "Thử chu kỳ cảnh báo trên VPS" dùng `alerter` cũ, không còn chạy được.
 - Chatbot: kiểm tra `.env.example` đã có dòng `LLM_API_KEY=` (không chứa khóa thật) rồi commit; theo dõi chi phí ở Anthropic Console.

@@ -20,6 +20,7 @@ docker run -d --rm --name $MQ -v "$ROOT/mosquitto/config/acl:/acl:ro" eclipse-mo
 docker run -d --rm --name $DB --network container:$MQ \
   -e POSTGRES_DB=episense -e POSTGRES_USER=episense -e POSTGRES_PASSWORD=test \
   -e ALERTER_DB_PASSWORD=test -e GRAFANA_DB_PASSWORD=test -e API_DB_PASS=test -e API_RW_DB_PASS=test \
+  -e "INGESTOR_DB_PASSWORD=ing'te\$t" \
   -v "$ROOT/db/init:/docker-entrypoint-initdb.d:ro" timescale/timescaledb:2.17.2-pg16 >/dev/null
 timeout 120 bash -c "until docker exec $DB pg_isready -h 127.0.0.1 -U episense -d episense -q; do sleep 2; done"
 
@@ -30,10 +31,14 @@ docker exec $DB psql -U episense -d episense -v ON_ERROR_STOP=1 -q -f /docker-en
 echo "ok  migration 009 chạy lại được"
 check "api_ro chỉ đọc robot_pose" "SELECT has_table_privilege('api_ro','robot_pose','SELECT'), has_table_privilege('api_ro','robot_pose','INSERT, UPDATE, DELETE')" "t|f"
 
+docker exec $DB bash /docker-entrypoint-initdb.d/010_ingestor_role.sh >/dev/null 2>&1
+echo "ok  migration 010 chạy lại được"
+check "role ingestor không đọc, sửa, xóa được số đo hay user" "SELECT has_table_privilege('ingestor','telemetry','SELECT, UPDATE, DELETE'), has_table_privilege('ingestor','robot_pose','SELECT, UPDATE, DELETE'), has_table_privilege('ingestor','app_users','SELECT, INSERT, UPDATE, DELETE'), has_table_privilege('ingestor','device_status','DELETE')" "f|f|f|f"
+
 docker build -q -t episense-ingestor-test ingestor >/dev/null
 docker run -d --rm --name $ING --network container:$MQ \
   -e MQTT_HOST=127.0.0.1 -e MQTT_USER=ingestor -e MQTT_PASS=t \
-  -e POSTGRES_HOST=127.0.0.1 -e POSTGRES_DB=episense -e POSTGRES_USER=episense -e POSTGRES_PASSWORD=test \
+  -e POSTGRES_HOST=127.0.0.1 -e POSTGRES_DB=episense -e POSTGRES_USER=ingestor -e "POSTGRES_PASSWORD=ing'te\$t" \
   episense-ingestor-test >/dev/null
 timeout 60 bash -c "until docker logs $ING 2>&1 | grep -q 'MQTT connected'; do sleep 1; done"
 sleep 1
@@ -51,9 +56,12 @@ pub robot-01-ros pose "$(pose "$now.6" nan home-f1 '"1"')"          # x không p
 pub robot-01     pose "$(pose "$now.7" fromesp home-f1 1)"          # ESP32 không được gửi pose
 pub robot-01-ros telemetry '{"v":2,"ts":'"$now"',"temp_c":99}'      # máy ROS không được giả số đo
 pub robot-01     telemetry '{"v":2,"ts":'"$now"',"temp_c":28.5,"hum_pct":60}'
+pub robot-01     status '{"state":"online"}'
+pub robot-01     status '{"state":"offline"}'                        # lần hai đi nhánh UPDATE của upsert
 sleep 3
 
 check "chỉ một điểm hợp lệ được lưu" "SELECT string_agg(run_id || ':' || map_id, ',') FROM robot_pose" "good:home-f1"
+check "trạng thái được thêm rồi cập nhật" "SELECT state FROM device_status WHERE device_id = 'robot-01'" "offline"
 check "giữ phần thập phân của ts" "SELECT (extract(epoch FROM time) - $now)::numeric(3,1) FROM robot_pose" "0.4"
 check "telemetry của ESP32 vẫn vào, của máy ROS bị chặn" "SELECT count(*), max(temp_c) FROM telemetry" "1|28.5"
 

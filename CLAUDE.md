@@ -45,7 +45,7 @@ api --HTTPS :443 (đi ra ngoài)--> API của Anthropic (chatbot)
 | `ingestor/` | Subscribe telemetry/status/pose → ghi DB |
 | `alerter2/` | Service cảnh báo (luật AQI/TVOC/eCO2, health thiết bị offline/sensor lỗi), có test `test_*.py` |
 | `api/` | FastAPI: login cookie-session (argon2id) + CSRF + role; số đo, cảnh báo, robot, SSE `/api/v1/stream`, quản trị user/luật, chatbot; test `test_*.py` |
-| `db/init/` | SQL khởi tạo theo thứ tự `001_…` → `009_…`; thêm file mới, KHÔNG sửa file đã chạy trên server |
+| `db/init/` | SQL khởi tạo theo thứ tự `001_…` → `010_…`; thêm file mới, KHÔNG sửa file đã chạy trên server |
 | `robot/` | Node ROS Noetic `pose_bridge.py` chạy trên mini PC của robot, gửi vị trí; cấu hình mẫu `robot.env.example` |
 | `maps/` | Bản đồ robot (`<map_id>.png` + `.yaml`): không commit, không nằm trong backup DB |
 | `web/` | Astro + React islands (dashboard Recharts). Build bằng `tools/build-web.sh` (Node trong Docker) |
@@ -62,7 +62,7 @@ api --HTTPS :443 (đi ra ngoài)--> API của Anthropic (chatbot)
 - **Roles web**: admin, operator, viewer (thiết kế mở rộng được); deny-by-default.
 - **Docker trước**: mọi service trong `docker-compose.yml`, ghim version image, có healthcheck, volume cho dữ liệu, network `episense-net`. DB không publish cổng; api/grafana chỉ bind `127.0.0.1`.
 - **Firmware**: Arduino IDE trên Windows, non-blocking (`millis()`, không `delay()` dài), tự reconnect Wi-Fi/MQTT, NTP, pin CA (`ca_cert.h`), tiết kiệm RAM/flash. Luôn ghi rõ board, port, thư viện cần cài.
-- **DB**: TimescaleDB hypertable `telemetry` và `robot_pose`, retention raw 90 ngày; mỗi service một DB role tối thiểu quyền: `alerter` (alerter2), `api_ro` + `api_rw` (api; `api_rw` chỉ cho thao tác ghi), `grafana_ro`. Ngoại lệ chưa sửa: `ingestor` còn dùng `POSTGRES_USER`.
+- **DB**: TimescaleDB hypertable `telemetry` và `robot_pose`, retention raw 90 ngày; mỗi service một DB role tối thiểu quyền: `alerter` (alerter2), `api_ro` + `api_rw` (api; `api_rw` chỉ cho thao tác ghi), `ingestor` (chỉ ghi số đo), `grafana_ro`. `POSTGRES_USER` chỉ dùng cho migration và backup.
 - **Chatbot**: chỉ tool read-only có giới hạn (`api/app/chat_tools.py`); không cho model chạy lệnh hay đọc secret.
 
 ## Bí mật — KHÔNG đọc, KHÔNG in ra, KHÔNG commit
