@@ -3,7 +3,7 @@
 Logic thuần như rules.py: không I/O, `now` truyền từ ngoài. Chỉ theo dõi thiết bị đã được `track()`
 (tức là có trong bảng devices); dữ liệu từ thiết bị lạ bị bỏ qua để thiết bị thử không gây cảnh báo ma.
 """
-from rules import Event
+from rules import MAX_GAP_S, Event
 
 OFFLINE = "offline"
 SENSOR = "sensor"
@@ -39,7 +39,7 @@ class _Dev:
     def __init__(self, now, after_s, notify):
         self.last_seen = now
         self.after_s = after_s
-        self.notify = notify
+        self.notify = notify  # chỉ áp cho cảnh báo offline; lỗi cảm biến luôn báo
         self.bad_since = None
         self.ok_since = None
 
@@ -99,6 +99,8 @@ class HealthEngine:
         d = self.dev.get(device_id)
         if d is None:
             return []
+        if now - d.last_seen > MAX_GAP_S:  # im lặng lâu (robot tắt rồi bật lại): đếm thời gian duy trì từ đầu
+            d.bad_since = d.ok_since = None
         d.last_seen = now
         events = []
         off = self._alert(device_id, OFFLINE)
@@ -112,7 +114,7 @@ class HealthEngine:
             if d.bad_since is None:
                 d.bad_since = now
             if not st.open and now - d.bad_since >= self.sensor_bad_s:
-                events.append(self._open(device_id, SENSOR, st, now, {"problems": problems}, d.notify, since=d.bad_since))
+                events.append(self._open(device_id, SENSOR, st, now, {"problems": problems}, True, since=d.bad_since))
         else:
             d.bad_since = None
             if d.ok_since is None:

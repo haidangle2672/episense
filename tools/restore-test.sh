@@ -34,10 +34,10 @@ sql "$TMP" "SELECT timescaledb_post_restore()" >/dev/null
 echo "[5/5] So sánh số dòng (DB thật có thể nhiều hơn vì vẫn đang nhận dữ liệu)"
 printf '%-16s %10s %10s\n' "bảng" "DB thật" "bản khôi phục"
 ok=1
-for t in telemetry device_status alert_events app_users; do
+for t in telemetry device_status alert_events app_users devices alert_rules air_alert_events robot_pose; do
   live=$(sql episense "SELECT count(*) FROM $t" | tr -d '[:space:]')
   rest=$(sql "$TMP" "SELECT count(*) FROM $t" | tr -d '[:space:]')
   printf '%-16s %10s %10s\n' "$t" "$live" "$rest"
-  [ "$rest" -gt 0 ] || ok=0
+  [ "$rest" -gt 0 ] || [ "$live" -eq 0 ] || ok=0 # bảng rỗng ở DB thật (vd. robot_pose sau 90 ngày) không tính là lỗi
 done
 if [ "$ok" -eq 1 ]; then echo "ĐẠT: dữ liệu khôi phục được"; else echo "KHÔNG ĐẠT" >&2; exit 1; fi

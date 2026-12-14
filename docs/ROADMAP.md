@@ -36,7 +36,7 @@ Các bước:
 - 3.6 quản lý user, backend: role ghi DB riêng (tách `api_ro`), CSRF, `session_version`, `audit_log`, quyền admin/operator/viewer, sửa luật cảnh báo — XONG (đặc tả ở mục dưới)
 - 3.7 giao diện tab quản trị: tab Người dùng (chỉ admin thấy), tab Luật cảnh báo (admin, operator) — XONG, đã chạy trên server
 - 3.8 robot `robot-01`: pose, patrol runs, bản đồ ROS (PNG + YAML) — XONG (đặc tả ở mục dưới; chưa thử với ESP32 trên robot)
-- 3.9 tích hợp và rà soát toàn hệ thống — **làm SAU CÙNG** (duyệt 2026-12-09, gồm 3.9a–e: gỡ `alerter` cũ + `/api/v1/alerts` (3.9a XONG 2026-12-14); HSTS và thu hồi phiên khi đăng xuất (3.9b XONG 2026-12-14); mount `mosquitto/config` `:ro` (3.9c XONG 2026-12-14, chờ deploy); rà `robot-01` với `alerter2`/backup, dọn `sim-01`, `.gitignore` `firmware/airnode/`; cập nhật `CLAUDE.md` + ADR (tùy chọn))
+- 3.9 tích hợp và rà soát toàn hệ thống — **làm SAU CÙNG** (duyệt 2026-12-09, gồm 3.9a–e: gỡ `alerter` cũ + `/api/v1/alerts` (3.9a XONG 2026-12-14); HSTS và thu hồi phiên khi đăng xuất (3.9b XONG 2026-12-14); mount `mosquitto/config` `:ro` (3.9c XONG 2026-12-14); rà `robot-01` với `alerter2`/backup, dọn `sim-01`, `.gitignore` `firmware/airnode/` (3.9d XONG 2026-12-14, chờ deploy); cập nhật `CLAUDE.md` + ADR (tùy chọn))
 Thứ tự đã đổi (2026-12-09): làm **2.6 chatbot** ngay sau 3.8, rồi 3.9 rà soát một lần cho cả hệ thống, 2.7 monitoring/CI-CD/test sau cùng.
 
 ### Đặc tả bước 3.5

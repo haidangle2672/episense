@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Khôi phục bản sao lưu vào DB THẬT (xóa và tạo lại DB episense). Dùng khi dựng lại máy chủ.
-# Chỉ để service db chạy; chưa bật api, ingestor, alerter, grafana.
+# Chỉ để service db chạy; chưa bật api, ingestor, alerter2, grafana.
 # Cách dùng: bash tools/restore-db.sh backups/episense-XXXXXXXX-XXXXXX.dump
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -39,7 +39,7 @@ echo "[5/6] Cấp lại quyền kết nối (quyền mức DB không nằm trong
 for r in alerter grafana_ro api_ro api_rw; do sql episense "GRANT CONNECT ON DATABASE episense TO $r" >/dev/null; done
 
 echo "[6/6] Kiểm tra số dòng"
-for t in telemetry device_status alert_events app_users; do
+for t in telemetry device_status alert_events app_users devices alert_rules air_alert_events robot_pose; do
   printf '%-16s %s\n' "$t" "$(sql episense "SELECT count(*) FROM $t" | tr -d '[:space:]')"
 done
 echo "Xong. Bật các dịch vụ còn lại bằng docker compose up -d"

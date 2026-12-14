@@ -136,6 +136,15 @@ class SensorFaultTests(unittest.TestCase):
         self.assertTrue(e.is_open("n1", "sensor"))
         self.assertEqual(self.feed(e, GOOD, 445, 445 + 105), [])  # phải đủ 120 s kể từ lần tốt mới
 
+    def test_offline_mute_does_not_mute_sensor_fault(self):  # robot-01: tắt báo offline, lỗi cảm biến vẫn báo
+        out = self.feed(engine(notify=False), NO_ENS, 0, 300)
+        self.assertEqual(kinds([x[1] for x in out]), [("open", "sensor", True)])
+
+    def test_gap_restarts_persistence(self):  # hai mẫu lỗi cách nhau 1 giờ không phải lỗi liên tục
+        e = engine()
+        self.feed(e, NO_ENS, 0, 0)
+        self.assertEqual(self.feed(e, NO_ENS, 3600, 3600), [])
+
     def test_warmup_never_alerts(self):
         e = engine()
         self.assertEqual(self.feed(e, {"sens": 3, "ens_valid": 1}, 0, 5000), [])
