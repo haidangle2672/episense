@@ -6,7 +6,7 @@
 ## Đang chạy
 - Production: server mới (Debian 13, user `danglh`, `~/episense`), IP tĩnh. https://episense.io.vn, grafana.episense.io.vn và `/api` hoạt động.
 - Cổng **8883** đã mở từ Internet; ESP32 kết nối được tới MQTT broker (TLS).
-- Services: mosquitto, db, ingestor, grafana, alerter2, api, caddy. (`alerter` cũ đã gỡ khỏi repo ở 3.9a; server còn chạy container cũ cho tới khi deploy.)
+- Services: mosquitto, db, ingestor, grafana, alerter2, api, caddy. (`alerter` cũ đã gỡ ở 3.9a.)
 - DB migration đã áp dụng đến `008` (005 air quality + devices, 006 alert_rules + air_alert_events, 007 health alerts, 008 quản lý user); `009` (vị trí robot) chưa áp dụng.
 - Thiết bị: `node-01..03` (Phòng 1–3, gửi 15 s), `robot-01` (gửi 2 s), payload v2.
 
@@ -22,9 +22,12 @@
 
 ## Bước đang làm
 **3.9 — rà soát toàn hệ thống.**
-- 3.9a XONG trong repo (2026-12-14), **chờ deploy server**: gỡ service và thư mục `alerter/`, `GET /api/v1/alerts`, sự kiện SSE `alert`, và các biến `T_HIGH`/`T_LOW`/`CONFIRM_N`/`COOLDOWN_S`/`ACK_TIMEOUT_S`/`MAX_RETRIES` (alerter2 không đọc). Giữ: tài khoản MQTT và DB role `alerter` cùng `ALERTER_DB_PASSWORD`/`MQTT_ALERT_*` (alerter2 dùng), ACL, bảng `alert_events` (lịch sử).
+- 3.9a XONG, đã deploy (2026-12-14): gỡ service và thư mục `alerter/`, `GET /api/v1/alerts`, sự kiện SSE `alert`, và các biến `T_HIGH`/`T_LOW`/`CONFIRM_N`/`COOLDOWN_S`/`ACK_TIMEOUT_S`/`MAX_RETRIES` (alerter2 không đọc). Giữ: tài khoản MQTT và DB role `alerter` cùng `ALERTER_DB_PASSWORD`/`MQTT_ALERT_*` (alerter2 dùng), ACL, bảng `alert_events` (lịch sử).
 - Hệ quả của 3.9a: **không còn thành phần nào gửi lệnh `cmd`** (phía gửi, retry, timeout nằm trong alerter cũ; còn lại trong lịch sử git). Topic và ACL `cmd`/`ack` giữ nguyên.
-- Kế tiếp: 3.9b (HSTS, thu hồi phiên khi đăng xuất).
+- 3.9b XONG trong repo (2026-12-14), **chờ deploy server** (sau khi kéo code cần reload Caddy):
+  - Đăng xuất tăng `session_version`: cookie cũ hết hiệu lực ở server và **mọi thiết bị** của user đó cùng bị đăng xuất (tài khoản dùng chung cũng vậy). `POST /auth/logout` giờ đòi phiên + CSRF.
+  - HSTS `max-age=31536000` cho `episense.io.vn` và `grafana.episense.io.vn` (không `includeSubDomains`/`preload`).
+- Kế tiếp: 3.9c (tùy chọn, mount `mosquitto/config` `:ro`) hoặc 3.9d.
 
 **2.6 — chatbot AI hỏi đáp dữ liệu (tool read-only)** — XONG (2026-12-10), đã chạy trên server.
 - Backend: `api/app/chat_tools.py` (5 tool chỉ đọc), `chat_loop.py`, `chat.py`; test `api/test_chat_tools.py`, `api/test_chat_loop.py`, `api/test_chat_http.py` (trong `tools/test-pose.sh`). Giới hạn 20 câu/người/giờ, 200 câu/ngày; câu hỏi ghi vào `audit_log` (nhãn `chat.ask`, admin xem ở tab Người dùng).
@@ -62,7 +65,7 @@ Quyết định của 3.5 (2026-12-07):
 - Màu bậc 1→5, nền tối: `#47B7F1` `#41EDC2` `#F2CA1B` `#F98662` `#C35C9B` (chữ trên nhãn: `#0C1226`). Nhãn luôn kèm số và tên bậc.
 
 ## Bước tiếp theo (dự kiến, theo thứ tự)
-- 3.9b–e (xem ROADMAP).
+- 3.9c–e (xem ROADMAP).
 - 2.7 monitoring / CI-CD / ADR / test (tùy chọn).
 
 ## Việc còn treo

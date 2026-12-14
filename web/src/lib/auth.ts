@@ -75,7 +75,8 @@ export async function login(username: string, password: string): Promise<void> {
 
 export async function logout(): Promise<void> {
     try {
-        await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' });
+        await refresh(); // lấy CSRF token mới nhất: tab khác có thể đã đăng nhập lại
+        await api('/api/v1/auth/logout', { method: 'POST' });
     } catch {
         /* mạng lỗi: refresh bên dưới sẽ phản ánh đúng trạng thái thật */
     }

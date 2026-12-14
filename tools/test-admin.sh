@@ -59,6 +59,8 @@ docker run -d --rm --name $API --network container:$DB \
 timeout 60 bash -c "until docker exec $API python -c \"import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz')\" 2>/dev/null; do sleep 2; done" \
   || { docker logs --tail 40 $API; exit 1; }
 
+sql < db/init/009_robot_pose.sql >/dev/null # test_sql.py đọc cả bảng robot_pose
+
 echo "--- smoke test SQL"
 docker exec -i $API python - < api/test_sql.py
 echo "--- API"

@@ -36,7 +36,7 @@ Các bước:
 - 3.6 quản lý user, backend: role ghi DB riêng (tách `api_ro`), CSRF, `session_version`, `audit_log`, quyền admin/operator/viewer, sửa luật cảnh báo — XONG (đặc tả ở mục dưới)
 - 3.7 giao diện tab quản trị: tab Người dùng (chỉ admin thấy), tab Luật cảnh báo (admin, operator) — XONG, đã chạy trên server
 - 3.8 robot `robot-01`: pose, patrol runs, bản đồ ROS (PNG + YAML) — XONG (đặc tả ở mục dưới; chưa thử với ESP32 trên robot)
-- 3.9 tích hợp và rà soát toàn hệ thống — **làm SAU CÙNG** (duyệt 2026-12-09, gồm 3.9a–e: gỡ `alerter` cũ + `/api/v1/alerts` (3.9a XONG 2026-12-14, chờ deploy); HSTS và thu hồi phiên khi đăng xuất; mount `mosquitto/config` `:ro` (tùy chọn); rà `robot-01` với `alerter2`/backup, dọn `sim-01`, `.gitignore` `firmware/airnode/`; cập nhật `CLAUDE.md` + ADR (tùy chọn))
+- 3.9 tích hợp và rà soát toàn hệ thống — **làm SAU CÙNG** (duyệt 2026-12-09, gồm 3.9a–e: gỡ `alerter` cũ + `/api/v1/alerts` (3.9a XONG 2026-12-14); HSTS và thu hồi phiên khi đăng xuất (3.9b XONG 2026-12-14, chờ deploy); mount `mosquitto/config` `:ro` (tùy chọn); rà `robot-01` với `alerter2`/backup, dọn `sim-01`, `.gitignore` `firmware/airnode/`; cập nhật `CLAUDE.md` + ADR (tùy chọn))
 Thứ tự đã đổi (2026-12-09): làm **2.6 chatbot** ngay sau 3.8, rồi 3.9 rà soát một lần cho cả hệ thống, 2.7 monitoring/CI-CD/test sau cùng.
 
 ### Đặc tả bước 3.5
@@ -82,8 +82,8 @@ Xong bước 3.5 khi: hai API trả đúng và có test; dashboard hiển thị 
 - DB (migration `008_user_admin.sh`): role `operator`; cột `app_users.session_version` (lấy từ sequence chung); bảng `audit_log`
   chỉ thêm; role `api_rw` (ghi `app_users`, sửa một số cột `alert_rules`, thêm `audit_log`). `api_ro` vẫn chỉ đọc.
 - Quyền (cấm mặc định, nguồn sự thật `api/app/policy.py`): viewer chỉ đọc; operator thêm `rules:write`; admin thêm `users:manage`, `audit:read`.
-- Phiên: cookie không chứa role; mỗi request đối chiếu `session_version` và đọc role từ DB; SSE kiểm lại mỗi 30 giây.
-- CSRF: mọi request không phải GET/HEAD/OPTIONS (trừ login, logout) phải có header `X-CSRF-Token` lấy từ `/api/v1/auth/me`.
+- Phiên: cookie không chứa role; mỗi request đối chiếu `session_version` và đọc role từ DB; đăng xuất tăng `session_version` (đăng xuất mọi thiết bị, 3.9b); SSE kiểm lại mỗi 30 giây.
+- CSRF: mọi request không phải GET/HEAD/OPTIONS (trừ login) phải có header `X-CSRF-Token` lấy từ `/api/v1/auth/me`.
 - Endpoint: `GET|POST /api/v1/admin/users`, `PATCH|DELETE /api/v1/admin/users/{username}`, `GET /api/v1/admin/rules`,
   `PATCH /api/v1/admin/rules/{id}`, `GET /api/v1/admin/audit`.
 - Chưa có (làm khi cần): tự đổi mật khẩu của mình, thêm/xóa luật riêng theo thiết bị, ghi nhật ký đăng nhập.

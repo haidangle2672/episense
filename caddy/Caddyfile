@@ -1,5 +1,7 @@
 episense.io.vn {
 	header {
+		# Trình duyệt nhớ 1 năm: chỉ dùng HTTPS, chứng chỉ lỗi thì không cho bấm bỏ qua
+		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
 		Referrer-Policy strict-origin-when-cross-origin
@@ -23,6 +25,7 @@ episense.io.vn {
 	}
 
 	handle_errors {
+		header Strict-Transport-Security "max-age=31536000"
 		@notfound expression `{err.status_code} == 404`
 		handle @notfound {
 			root * /srv/web/dist
@@ -33,5 +36,6 @@ episense.io.vn {
 }
 
 grafana.episense.io.vn {
+	header Strict-Transport-Security "max-age=31536000"
 	reverse_proxy grafana:3000
 }

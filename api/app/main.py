@@ -214,7 +214,11 @@ async def login(body: LoginIn, request: Request, response: Response):
     return {"user": row["username"], "role": row["role"]}
 
 @app.post("/api/v1/auth/logout")
-async def logout(response: Response):
+async def logout(request: Request, response: Response):
+    # session_version mới: cookie này, kể cả bản bị chép đi, hết hiệu lực; thiết bị khác của user cũng bị đăng xuất
+    async with rw_pool.connection() as conn:
+        await conn.execute("UPDATE app_users SET session_version = nextval('app_session_seq') WHERE username = %s",
+                           (request.state.user["u"],))
     response.delete_cookie(auth.COOKIE, path="/", secure=True, httponly=True, samesite="lax")
     return {"ok": True}
 

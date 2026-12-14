@@ -114,6 +114,13 @@ expect(200, "DELETE", "admin/users/tam01", boss)
 expect(401, "GET", "overview", tam)                      # xóa
 expect(201, "POST", "admin/users", boss, body=new)
 expect(401, "GET", "overview", tam)                      # tạo lại cùng tên: cookie cũ không sống lại
+tam, other = login("tam01"), login("tam01")
+expect(403, "POST", "auth/logout", tam, csrf=False)        # trang khác không ép đăng xuất được
+expect(200, "GET", "overview", tam)
+expect(200, "POST", "auth/logout", tam)
+expect(401, "GET", "overview", tam)                      # cookie bị chép lại cũng vô dụng
+expect(401, "GET", "overview", other)                    # mọi thiết bị của user đó
+expect(200, "GET", "overview", boss)                     # user khác không bị ảnh hưởng
 print("OK  thu hồi phiên")
 
 # SSE đang mở cũng phải bị cắt (API kiểm lại phiên mỗi 30 giây)

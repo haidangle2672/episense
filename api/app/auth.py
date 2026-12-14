@@ -18,7 +18,7 @@ TTL_S = int(os.environ.get("SESSION_TTL_S", 12 * 3600))   # phiên sống 12 gi�
 COOKIE = "__Host-episense_session"    # tiền tố __Host-: bắt buộc Secure + Path=/ + không Domain
 
 # Chỉ những đường dẫn này không cần đăng nhập
-PUBLIC_PATHS = {"/healthz", "/api/v1/auth/login", "/api/v1/auth/logout"}
+PUBLIC_PATHS = {"/healthz", "/api/v1/auth/login"}
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 _ph = PasswordHasher()
