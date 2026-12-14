@@ -9,7 +9,7 @@ services:
       MQTT_USER: ${MQTT_HEALTH_USER}
       MQTT_PASS: ${MQTT_HEALTH_PASS}
     volumes:
-      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/config:/mosquitto/config:ro # :ro: entrypoint không chown được config nữa; thêm thiết bị vẫn qua tools/add-device.sh
       - ./mosquitto/data:/mosquitto/data
       - ./mosquitto/certs:/mosquitto/certs:ro
     networks:
