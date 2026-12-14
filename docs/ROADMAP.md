@@ -19,7 +19,7 @@ quan sát (log có cấu trúc, metrics) · chất lượng (test, OpenAPI, ADR)
 2.5 website Astro + React islands (dashboard, trang công khai)
 Còn lại, chuyển sang sau Lộ trình 3: 2.6 chatbot AI (tool read-only) — XONG 2026-12-10 · 2.7 monitoring/CI-CD/ADR/test (tùy chọn)
 
-## Lộ trình 3 — Nâng cấp phần cứng & cảnh báo chất lượng không khí (ĐANG LÀM)
+## Lộ trình 3 — Nâng cấp phần cứng & cảnh báo chất lượng không khí (XONG 2026-12-14; còn treo: thử ESP32 trên robot)
 Quyết định đã chốt:
 - Phần cứng: 4 bộ ESP32-C3 Super Mini + ENS160/AHT21 (thay DHT22). 3 nút cố định `node-01..03` (Phòng 1–3, gửi 15 s), 1 trên robot `robot-01` (gửi 2 s).
 - Không có actuator trên kit nhưng **giữ giao thức cmd/ack**.
@@ -36,7 +36,7 @@ Các bước:
 - 3.6 quản lý user, backend: role ghi DB riêng (tách `api_ro`), CSRF, `session_version`, `audit_log`, quyền admin/operator/viewer, sửa luật cảnh báo — XONG (đặc tả ở mục dưới)
 - 3.7 giao diện tab quản trị: tab Người dùng (chỉ admin thấy), tab Luật cảnh báo (admin, operator) — XONG, đã chạy trên server
 - 3.8 robot `robot-01`: pose, patrol runs, bản đồ ROS (PNG + YAML) — XONG (đặc tả ở mục dưới; chưa thử với ESP32 trên robot)
-- 3.9 tích hợp và rà soát toàn hệ thống — **làm SAU CÙNG** (duyệt 2026-12-09, gồm 3.9a–e: gỡ `alerter` cũ + `/api/v1/alerts` (3.9a XONG 2026-12-14); HSTS và thu hồi phiên khi đăng xuất (3.9b XONG 2026-12-14); mount `mosquitto/config` `:ro` (3.9c XONG 2026-12-14); rà `robot-01` với `alerter2`/backup, dọn `sim-01`, `.gitignore` `firmware/airnode/` (3.9d XONG 2026-12-14, chờ deploy); cập nhật `CLAUDE.md` + ADR (tùy chọn))
+- 3.9 tích hợp và rà soát toàn hệ thống — **làm SAU CÙNG** (duyệt 2026-12-09, gồm 3.9a–e: gỡ `alerter` cũ + `/api/v1/alerts` (3.9a XONG 2026-12-14); HSTS và thu hồi phiên khi đăng xuất (3.9b XONG 2026-12-14); mount `mosquitto/config` `:ro` (3.9c XONG 2026-12-14); rà `robot-01` với `alerter2`/backup, dọn `sim-01`, `.gitignore` `firmware/airnode/` (3.9d XONG 2026-12-14); cập nhật `CLAUDE.md` (3.9e XONG 2026-12-14) + ADR (tùy chọn, chưa viết))
 Thứ tự đã đổi (2026-12-09): làm **2.6 chatbot** ngay sau 3.8, rồi 3.9 rà soát một lần cho cả hệ thống, 2.7 monitoring/CI-CD/test sau cùng.
 
 ### Đặc tả bước 3.5

@@ -21,18 +21,20 @@
 - Bước tiếp theo là **3.5**.
 
 ## Bước đang làm
-**3.9 — rà soát toàn hệ thống.**
+Chưa có: 3.9 đã xong, chờ chọn việc tiếp theo.
+
+**3.9 — rà soát toàn hệ thống** — XONG (2026-12-14).
 - 3.9a XONG, đã deploy (2026-12-14): gỡ service và thư mục `alerter/`, `GET /api/v1/alerts`, sự kiện SSE `alert`, và các biến `T_HIGH`/`T_LOW`/`CONFIRM_N`/`COOLDOWN_S`/`ACK_TIMEOUT_S`/`MAX_RETRIES` (alerter2 không đọc). Giữ: tài khoản MQTT và DB role `alerter` cùng `ALERTER_DB_PASSWORD`/`MQTT_ALERT_*` (alerter2 dùng), ACL, bảng `alert_events` (lịch sử).
 - Hệ quả của 3.9a: **không còn thành phần nào gửi lệnh `cmd`** (phía gửi, retry, timeout nằm trong alerter cũ; còn lại trong lịch sử git). Topic và ACL `cmd`/`ack` giữ nguyên.
 - 3.9b XONG, đã deploy (2026-12-14):
   - Đăng xuất tăng `session_version`: cookie cũ hết hiệu lực ở server và **mọi thiết bị** của user đó cùng bị đăng xuất (tài khoản dùng chung cũng vậy). `POST /auth/logout` giờ đòi phiên + CSRF.
   - HSTS `max-age=31536000` cho `episense.io.vn` và `grafana.episense.io.vn` (không `includeSubDomains`/`preload`).
 - 3.9c XONG, đã deploy (2026-12-14): `mosquitto/config` mount `:ro`, broker không còn đổi chủ file sang uid 1883 (nguyên nhân `git pull` từng bị kẹt ở `acl`). Sau khi recreate, trả quyền một lần cho user deploy (riêng `passwd` vẫn `1883:1883`, `600`). Dòng `chown: ... Read-only file system` trong log khi khởi động là bình thường.
-- 3.9d XONG trong repo (2026-12-14), **chờ deploy server** (build lại `alerter2`, xóa dữ liệu `sim-01` nếu có):
+- 3.9d XONG, đã deploy (2026-12-14):
   - `alerter2`: cờ tắt thông báo của robot chỉ còn áp cho offline, lỗi cảm biến vẫn gửi Telegram; mất dữ liệu quá 120 s thì đếm lại thời gian lỗi cảm biến.
   - `restore-db.sh`/`restore-test.sh` đếm thêm `devices`, `alert_rules`, `air_alert_events`, `robot_pose`; khôi phục thử trên dev đạt. Ảnh bản đồ `maps/` không nằm trong backup (bản gốc ở máy ROS).
-  - `.gitignore`: `secrets.h` ở mọi thư mục, `__pycache__/`; `firmware/airnode/` sẵn sàng commit.
-- Kế tiếp: 3.9e (cập nhật `CLAUDE.md`, ADR tùy chọn).
+  - `.gitignore`: `secrets.h` ở mọi thư mục, `__pycache__/`; `firmware/airnode/` đã commit.
+- 3.9e XONG: cập nhật `CLAUDE.md` và `.claude/rules/backend.md` theo hệ thống hiện tại. ADR (tùy chọn) chưa viết.
 
 **2.6 — chatbot AI hỏi đáp dữ liệu (tool read-only)** — XONG (2026-12-10), đã chạy trên server.
 - Backend: `api/app/chat_tools.py` (5 tool chỉ đọc), `chat_loop.py`, `chat.py`; test `api/test_chat_tools.py`, `api/test_chat_loop.py`, `api/test_chat_http.py` (trong `tools/test-pose.sh`). Giới hạn 20 câu/người/giờ, 200 câu/ngày; câu hỏi ghi vào `audit_log` (nhãn `chat.ask`, admin xem ở tab Người dùng).
@@ -70,10 +72,12 @@ Quyết định của 3.5 (2026-12-07):
 - Màu bậc 1→5, nền tối: `#47B7F1` `#41EDC2` `#F2CA1B` `#F98662` `#C35C9B` (chữ trên nhãn: `#0C1226`). Nhãn luôn kèm số và tên bậc.
 
 ## Bước tiếp theo (dự kiến, theo thứ tự)
-- 3.9e (xem ROADMAP).
 - 2.7 monitoring / CI-CD / ADR / test (tùy chọn).
 
 ## Việc còn treo
+- `ingestor` còn nối DB bằng `POSTGRES_USER` (tài khoản chủ DB): nên tạo role `ingestor` chỉ được ghi `telemetry`, `device_status`, `robot_pose` (cần migration `010`).
+- Bài tin "kênh mã hóa" (26/11) còn nói lệnh điều khiển được thử lại, trong khi hiện không thành phần nào gửi `cmd`.
+- `Document/Tutorial.md`: mục "Thử chu kỳ cảnh báo trên VPS" dùng `alerter` cũ, không còn chạy được.
 - Chatbot: kiểm tra `.env.example` đã có dòng `LLM_API_KEY=` (không chứa khóa thật) rồi commit; theo dõi chi phí ở Anthropic Console.
 - Nội dung trang công khai chưa khớp hệ thống thật: trang Giới thiệu nói về nhận diện muỗi bằng AI (YOLO), robot ưu tiên nơi dễ có muỗi, đếm muỗi, nhưng các phần này chưa có (tạm thời chưa xử lý theo ý chủ dự án). Cân nhắc thêm một câu lưu ý "không chẩn đoán hay dự báo bệnh" (trang cũ có, trang mới không).
 - Tin tức (2026-12-12): viết lại 2 bài cũ và thêm 3 bài (sốt xuất huyết 2024, nhiệt độ/độ ẩm và muỗi vằn, bẫy thông minh + AI) trong `web/src/content/news/`; ảnh minh họa là SVG tự vẽ ở `web/public/news/`. **Cần tự kiểm tra trước khi công bố:** trang WHO và hai nguồn nhiệt độ (Prasad 2024, tổng quan Raza/Pora/Iba) không mở được lúc biên soạn, số liệu lấy từ kết quả tìm kiếm; chỉ hai bài Liu 2023 và Oliveira–Mafra 2024 đã đọc phần tóm tắt gốc.
