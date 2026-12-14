@@ -17,7 +17,6 @@ async def run():
         await main.telemetry(device_id="node-01", hours=1, bucket_s=60)
         await main.air_alerts(device_id=None, hours=1, limit=1)
         await main.air_alerts(device_id="node-01", hours=720, limit=100)
-        await main.alerts(device_id=None, limit=1)
         try:
             await main.latest(device_id="node-01")
         except main.HTTPException:

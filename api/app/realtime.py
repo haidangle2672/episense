@@ -57,7 +57,6 @@ SQL_LATEST = """
 async def poll_loop(query, hub: Hub):
     last_ts: dict = {}          # device_id -> time đã phát
     last_state: dict = {}       # device_id -> online/offline đã phát
-    last_alert_id = None        # id cảnh báo đã phát
     last_air_id = None          # id sự kiện air_alert_events đã phát
     while True:
         try:
@@ -73,17 +72,6 @@ async def poll_loop(query, hub: Hub):
                 if last_state.get(r["device_id"]) != r["state"]:
                     last_state[r["device_id"]] = r["state"]
                     hub.publish("status", f"status:{r['device_id']}", r)
-
-            if last_alert_id is None:       # lần đầu: chỉ ghi nhớ mốc, không phát lại lịch sử
-                rows = await query("SELECT coalesce(max(id), 0) AS m FROM alert_events", ())
-                last_alert_id = rows[0]["m"]
-            else:
-                for r in await query(
-                        "SELECT id, time, device_id, kind, detail FROM alert_events "
-                        "WHERE id > %s AND kind IN ('alert_open', 'alert_close') "
-                        "ORDER BY id", (last_alert_id,)):
-                    last_alert_id = r["id"]
-                    hub.publish("alert", None, r)
 
             # Cảnh báo của alerter2; web nhận được thì tải lại /overview
             if last_air_id is None:

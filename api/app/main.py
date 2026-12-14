@@ -138,14 +138,6 @@ async def telemetry(
         (bucket_s, device_id, hours))
 
 
-@app.get("/api/v1/alerts")
-async def alerts(device_id: str | None = Query(None, pattern=r"^[A-Za-z0-9_-]{1,32}$"),
-                 limit: int = Query(20, ge=1, le=100)):
-    return await query(
-        "SELECT time, device_id, kind, detail FROM alert_events "
-        "WHERE (%s::text IS NULL OR device_id = %s) "
-        "ORDER BY time DESC LIMIT %s", (device_id, device_id, limit))
-
 @app.get("/api/v1/air-alerts")
 async def air_alerts(device_id: str | None = Query(None, pattern=r"^[A-Za-z0-9_-]{1,32}$"),
                      hours: int = Query(168, ge=1, le=2160),

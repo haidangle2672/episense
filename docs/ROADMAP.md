@@ -36,7 +36,7 @@ Các bước:
 - 3.6 quản lý user, backend: role ghi DB riêng (tách `api_ro`), CSRF, `session_version`, `audit_log`, quyền admin/operator/viewer, sửa luật cảnh báo — XONG (đặc tả ở mục dưới)
 - 3.7 giao diện tab quản trị: tab Người dùng (chỉ admin thấy), tab Luật cảnh báo (admin, operator) — XONG, đã chạy trên server
 - 3.8 robot `robot-01`: pose, patrol runs, bản đồ ROS (PNG + YAML) — XONG (đặc tả ở mục dưới; chưa thử với ESP32 trên robot)
-- 3.9 tích hợp và rà soát toàn hệ thống — **làm SAU CÙNG** (duyệt 2026-12-09, gồm 3.9a–e: gỡ `alerter` cũ + `/api/v1/alerts`; HSTS và thu hồi phiên khi đăng xuất; mount `mosquitto/config` `:ro` (tùy chọn); rà `robot-01` với `alerter2`/backup, dọn `sim-01`, `.gitignore` `firmware/airnode/`; cập nhật `CLAUDE.md` + ADR (tùy chọn))
+- 3.9 tích hợp và rà soát toàn hệ thống — **làm SAU CÙNG** (duyệt 2026-12-09, gồm 3.9a–e: gỡ `alerter` cũ + `/api/v1/alerts` (3.9a XONG 2026-12-14, chờ deploy); HSTS và thu hồi phiên khi đăng xuất; mount `mosquitto/config` `:ro` (tùy chọn); rà `robot-01` với `alerter2`/backup, dọn `sim-01`, `.gitignore` `firmware/airnode/`; cập nhật `CLAUDE.md` + ADR (tùy chọn))
 Thứ tự đã đổi (2026-12-09): làm **2.6 chatbot** ngay sau 3.8, rồi 3.9 rà soát một lần cho cả hệ thống, 2.7 monitoring/CI-CD/test sau cùng.
 
 ### Đặc tả bước 3.5
@@ -68,7 +68,7 @@ Thang bậc (nguồn sự thật: `alerter2/rules.py`, hằng `EDGES` và hàm `
 
 `/air-alerts` (thêm ở 3.5e, cho tab Lịch sử và Cảnh báo): tham số `device_id` (tùy chọn), `hours`, `limit`; trả các đợt đã ghép
 `{id, device_id, type, opened_at, closed_at, detail}` từ `air_alert_events` với `shadow=false`; đợt còn mở luôn được trả.
-`/api/v1/alerts` (nhiệt độ, alerter cũ) còn ở API nhưng web không dùng nữa; gỡ cùng lúc gỡ service `alerter`.
+`/api/v1/alerts` (nhiệt độ, alerter cũ) và service `alerter` đã gỡ ở 3.9a; bảng `alert_events` giữ lại làm lịch sử.
 
 Dashboard v2:
 - Layout A: mỗi ô "specimen" có tên thiết bị, trạng thái online/offline, AQI dạng đồng hồ 5 cung, TVOC và eCO2 dạng thanh bullet có vạch ngưỡng, nhiệt độ/độ ẩm, nhãn cảnh báo đang mở.
