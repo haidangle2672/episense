@@ -12,9 +12,6 @@
     - Cổng 1883: docker run --rm -it --net container:episense-mosquitto alpine sh -c "apk add --no-cache tcpdump > /dev/null && tcpdump -i any -nn -A -s0 -c 40 'tcp port 1883'"
     - Cổng 8883: docker run --rm -it --net container:episense-mosquitto alpine sh -c "apk add --no-cache tcpdump > /dev/null && tcpdump -i any -nn -A -s0 -c 20 'tcp port 8883'"
 
-# Xem Log của alerter (theo thời gian thực)
-    docker compose logs -f --tail 50 ar# ter
-
     docker compose ps --services          # tìm tên service DB (vd: timesled# b, db)
     Select-String -Path .env -Pattern "POSTGRES_(USER|DB)"   # lấy user và tên database
 
@@ -31,17 +28,32 @@
 # Xem dữ liệu gửi lên
     curl -N -s --max-time 10 http://127.0.0.1:8000/api/v1/stream
 
-# Thử chu kỳ cảnh báo trên VPS
-    - Pha 1: mở cảnh báo (ngưỡng thấp hơn nhiệt độ phòng hiện tại):
-        printf 'T_HIGH=25\nT_LOW=20\n' >> .env
-        docker compose up -d alerter
-        docker compose logs -f --tail 30 alerter      # Ctrl+C để thoát
-    - Pha 2: đóng cảnh báo (ngưỡng cao hơn nhiệt độ phòng):
-        sed -i 's/^T_HIGH=.*/T_HIGH=40/; s/^T_LOW=.*/T_LOW=35/' .env
-        docker compose up -d alerter
-        docker compose logs -f --tail 30 alerter
-    - Dọn dẹp (bắt buộc): trả về ngưỡng mặc định thật.
-        sed -i '/^T_HIGH=/d; /^T_LOW=/d' .env
-        docker compose up -d alerter
-        docker compose logs --tail 5 alerter | grep "MQTT connected"
+# Tạo người dùng
+    bash tools/add-user.sh <tên_đăng_nhập_bạn_chọn> admin
+    docker compose exec db psql -U episense -d episense -c "SELECT username, role, left(password_hash, 9) AS hash_prefix FROM app_users;"
 
+# Kiểm tra và xóa người dùng
+    docker compose exec db psql -U episense -d episense -c "SELECT username, role, created_at FROM app_users;"
+    docker compose exec db psql -U episense -d episense -c "DELETE FROM app_users WHERE username = 'xem01';"
+    
+#  Chạy web trên Windows
+    docker run --rm -it -v "${PWD}/web:/app" -w /app -p 4321:4321 node:lts-slim npm run dev -- --host
+
+# Thêm thiết bị mới
+    bash tools/add-device.sh tên-thiết-bị
+# Cấp lại mật khẩu cho thiết bị đã có
+    RESET=1 bash tools/add-device.sh tên-thiết-bị
+
+# Theo dõi log
+    docker compose logs -f alerter2
+# Chạy script Test
+    OFFLINE_AFTER_S=30 SENSOR_BAD_S=15 SENSOR_OK_S=10 docker compose up -d alerter2
+    bash tools/test-health.sh
+# Xem lại trong DB
+    docker compose exec db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB -c "DELETE FROM air_alert_events WHERE device_id='"'"'test-01'"'"'; DELETE FROM telemetry WHERE device_id='"'"'test-01'"'"'; DELETE FROM devices WHERE device_id='"'"'test-01'"'"';"'
+
+# Chuyển file với PSCP
+    pscp -i "C:\đường\dẫn\khóa.ppk" -P 22 D:\episense-backups\episense-20261201-075716.dump <USER>@35.212.192.159:episense/backups/
+
+# Xem  các divice đã được tạo
+    docker compose exec mosquitto cut -d: -f1 /mosquitto/config/passwd | grep -E '^(dev|node|robot)'

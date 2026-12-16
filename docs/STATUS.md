@@ -1,7 +1,7 @@
 # EpiSense — Trạng thái hiện tại
 
 > Cập nhật file này sau mỗi bước xong (Claude đề xuất nội dung, tôi duyệt rồi commit).
-> Cập nhật lần cuối: 2026-12-14
+> Cập nhật lần cuối: 2026-12-16
 
 ## Đang chạy
 - Production: server mới (Debian 13, user `danglh`, `~/episense`), IP tĩnh. https://episense.io.vn, grafana.episense.io.vn và `/api` hoạt động.
@@ -77,8 +77,6 @@ Quyết định của 3.5 (2026-12-07):
 - 2.7 phần còn lại: monitoring / CI-CD / ADR / test (tùy chọn).
 
 ## Việc còn treo
-- Bài tin "kênh mã hóa" (26/11) còn nói lệnh điều khiển được thử lại, trong khi hiện không thành phần nào gửi `cmd`.
-- `Document/Tutorial.md`: mục "Thử chu kỳ cảnh báo trên VPS" dùng `alerter` cũ, không còn chạy được.
 - Chatbot: kiểm tra `.env.example` đã có dòng `LLM_API_KEY=` (không chứa khóa thật) rồi commit; theo dõi chi phí ở Anthropic Console.
 - Nội dung trang công khai chưa khớp hệ thống thật: trang Giới thiệu nói về nhận diện muỗi bằng AI (YOLO), robot ưu tiên nơi dễ có muỗi, đếm muỗi, nhưng các phần này chưa có (tạm thời chưa xử lý theo ý chủ dự án). Cân nhắc thêm một câu lưu ý "không chẩn đoán hay dự báo bệnh" (trang cũ có, trang mới không).
 - Tin tức (2026-12-12): viết lại 2 bài cũ và thêm 3 bài (sốt xuất huyết 2024, nhiệt độ/độ ẩm và muỗi vằn, bẫy thông minh + AI) trong `web/src/content/news/`; ảnh minh họa là SVG tự vẽ ở `web/public/news/`. **Cần tự kiểm tra trước khi công bố:** trang WHO và hai nguồn nhiệt độ (Prasad 2024, tổng quan Raza/Pora/Iba) không mở được lúc biên soạn, số liệu lấy từ kết quả tìm kiếm; chỉ hai bài Liu 2023 và Oliveira–Mafra 2024 đã đọc phần tóm tắt gốc.
