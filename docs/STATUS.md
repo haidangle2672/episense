@@ -7,7 +7,7 @@
 - Production: server mới (Debian 13, user `danglh`, `~/episense`), IP tĩnh. https://episense.io.vn, grafana.episense.io.vn và `/api` hoạt động.
 - Cổng **8883** đã mở từ Internet; ESP32 kết nối được tới MQTT broker (TLS).
 - Services: mosquitto, db, ingestor, grafana, alerter2, api, caddy. (`alerter` cũ đã gỡ ở 3.9a.)
-- DB migration đã áp dụng đến `009` (005 air quality + devices, 006 alert_rules + air_alert_events, 007 health alerts, 008 quản lý user, 009 vị trí robot); `010` (role `ingestor`) chưa áp dụng trên server.
+- DB migration đã áp dụng đến `009` (005 air quality + devices, 006 alert_rules + air_alert_events, 007 health alerts, 008 quản lý user, 009 vị trí robot); `010` (role `ingestor`, 2026-12-14).
 - Thiết bị: `node-01..03` (Phòng 1–3, gửi 15 s), `robot-01` (gửi 2 s), payload v2.
 
 ## Đã xong và đã test đạt
@@ -35,7 +35,7 @@ Chưa có: 3.9 đã xong, chờ chọn việc tiếp theo.
   - `restore-db.sh`/`restore-test.sh` đếm thêm `devices`, `alert_rules`, `air_alert_events`, `robot_pose`; khôi phục thử trên dev đạt. Ảnh bản đồ `maps/` không nằm trong backup (bản gốc ở máy ROS).
   - `.gitignore`: `secrets.h` ở mọi thư mục, `__pycache__/`; `firmware/airnode/` đã commit.
 - 3.9e XONG: cập nhật `CLAUDE.md` và `.claude/rules/backend.md` theo hệ thống hiện tại. ADR (tùy chọn) chưa viết.
-- 3.9f XONG trong repo (2026-12-14), **chờ deploy server**: `ingestor` dùng role DB riêng (chỉ ghi số đo, migration `010`) thay cho tài khoản chủ DB. Cần biến `INGESTOR_DB_PASSWORD` trong `.env` ở **mọi máy**; thiếu thì `docker compose` dừng ngay. Thứ tự: thêm biến, `up -d db`, chạy `010`, rồi build lại `ingestor`.
+- 3.9f XONG, đã deploy (2026-12-14): `ingestor` dùng role DB riêng (chỉ ghi số đo, migration `010`) thay cho tài khoản chủ DB. Cần biến `INGESTOR_DB_PASSWORD` trong `.env` ở **mọi máy**; thiếu thì `docker compose` dừng ngay. Trên server đã thấy `ingestor` kết nối bằng role mới và ghi trạng thái thiết bị; chưa thấy số đo thật ghi vào vì các node đang tắt (số đo cuối của `node-01` là 07/12), nên lần bật node tiếp theo cần xem log có `first telemetry from ...`.
 
 **2.6 — chatbot AI hỏi đáp dữ liệu (tool read-only)** — XONG (2026-12-10), đã chạy trên server.
 - Backend: `api/app/chat_tools.py` (5 tool chỉ đọc), `chat_loop.py`, `chat.py`; test `api/test_chat_tools.py`, `api/test_chat_loop.py`, `api/test_chat_http.py` (trong `tools/test-pose.sh`). Giới hạn 20 câu/người/giờ, 200 câu/ngày; câu hỏi ghi vào `audit_log` (nhãn `chat.ask`, admin xem ở tab Người dùng).
