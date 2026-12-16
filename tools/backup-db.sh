@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Sao lưu logic toàn bộ DB EpiSense (định dạng custom, đã nén). Chạy trước mỗi lần migrate.
 # File chứa dữ liệu và băm mật khẩu: quyền 600, không đưa lên Git.
+# Chạy tự động mỗi đêm (2.7a), thêm bằng `crontab -e` trên server (giờ theo múi giờ của server):
+#   15 3 * * * KEEP=14 bash "$HOME/episense/tools/backup-db.sh" >> "$HOME/episense/backups/backup.log" 2>&1
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

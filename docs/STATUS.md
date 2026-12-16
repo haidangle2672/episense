@@ -73,7 +73,8 @@ Quyết định của 3.5 (2026-12-07):
 - Màu bậc 1→5, nền tối: `#47B7F1` `#41EDC2` `#F2CA1B` `#F98662` `#C35C9B` (chữ trên nhãn: `#0C1226`). Nhãn luôn kèm số và tên bậc.
 
 ## Bước tiếp theo (dự kiến, theo thứ tự)
-- 2.7 monitoring / CI-CD / ADR / test (tùy chọn).
+- 2.7a sao lưu DB tự động: script `tools/backup-db.sh` đã tự xóa bản cũ (`KEEP`); còn **cài `cron` trên server** (dòng mẫu ở đầu script), rồi kiểm tra `backups/backup.log` sau đêm đầu. Chưa có bản sao ngoài server (cần chỗ lưu riêng).
+- 2.7 phần còn lại: monitoring / CI-CD / ADR / test (tùy chọn).
 
 ## Việc còn treo
 - Bài tin "kênh mã hóa" (26/11) còn nói lệnh điều khiển được thử lại, trong khi hiện không thành phần nào gửi `cmd`.
