@@ -2,10 +2,11 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react';
 import { fetchMap, fetchPatrol, fetchPatrols, mapImageUrl } from '../../lib/data';
 import { formatDateTime, formatDuration } from '../../lib/format';
+import { HeatControls, HeatLayer, HeatLegend, defaultHeat, useHeatmap, type HeatFilters } from './Heatmap';
 import { ensNote, type OverviewDevice, type RulesConfig } from '../../lib/overview';
 import {
     levelCounts, levelMarks, levelOf, nearestIndex, playStep, segments, toPixel,
-    type MapInfo, type Patrol, type PatrolPoint, type PatrolRun,
+    type HeatData, type MapInfo, type Patrol, type PatrolPoint, type PatrolRun,
 } from '../../lib/patrol';
 
 const keyOf = (p: { device_id: string; run_id: string }) => `${p.device_id}/${p.run_id}`;
@@ -21,6 +22,8 @@ export default function Robot({ devices, config, reconnects }: Props) {
     const [failed, setFailed] = useState(false);
     const [at, setAt] = useState<number | null>(null); // null = điểm cuối (lượt đang chạy thì bám theo)
     const [playing, setPlaying] = useState(false);
+    const [layers, setLayers] = useState({ trail: true, heat: false });
+    const [heatFilters, setHeatFilters] = useState<HeatFilters>(defaultHeat);
 
     useEffect(() => {
         let cancelled = false;
@@ -92,6 +95,12 @@ export default function Robot({ devices, config, reconnects }: Props) {
         };
     }, [data?.map_id, reconnects]);
 
+    const mapInfo = data && map?.id === data.map_id ? map.info : undefined;
+    const heat = useHeatmap(mapInfo?.map_id, layers.heat, heatFilters, reconnects);
+    useEffect(() => {
+        setHeatFilters((f) => ({ ...f, runId: '', model: '' })); // lượt và model của bản đồ khác không dùng được
+    }, [mapInfo?.map_id]);
+
     const n = data?.points.length ?? 0;
     const index = Math.min(at ?? n - 1, n - 1);
 
@@ -113,7 +122,6 @@ export default function Robot({ devices, config, reconnects }: Props) {
 
     const nameOf = (id: string) => devices.find((d) => d.device_id === id)?.display_name ?? id;
     const names = config?.levels.names ?? {};
-    const mapInfo = data && map?.id === data.map_id ? map.info : undefined;
     const point = data?.points[index];
 
     function play() {
@@ -147,22 +155,46 @@ export default function Robot({ devices, config, reconnects }: Props) {
                     <div className="chart-empty">Máy chủ chưa có bản đồ “{data.map_id}” nên không vẽ được đường đi.</div>
                 ) : (
                     <>
-                        <Floor map={mapInfo} points={data.points} index={index} onPick={(i) => { setPlaying(false); setAt(i); }} />
-                        <div className="replay">
-                            <button onClick={play} disabled={n < 2}>{playing ? 'Tạm dừng' : 'Tua lại'}</button>
-                            <input
-                                type="range" min={0} max={n - 1} value={index} aria-label="Thời điểm trong lượt"
-                                aria-valuetext={clock.format(Date.parse(point.time))}
-                                onChange={(e) => {
-                                    setPlaying(false);
-                                    const i = Number(e.target.value);
-                                    setAt(i >= n - 1 ? null : i);
-                                }}
-                            />
-                            <span>{clock.format(Date.parse(point.time))} · điểm {index + 1}/{n}</span>
+                        <div className="layers" role="group" aria-label="Lớp hiển thị">
+                            <label>
+                                <input type="checkbox" checked={layers.trail} onChange={(e) => setLayers({ ...layers, trail: e.target.checked })} />
+                                Đường đi
+                            </label>
+                            <label>
+                                <input type="checkbox" checked={layers.heat} onChange={(e) => setLayers({ ...layers, heat: e.target.checked })} />
+                                Heatmap mật độ muỗi
+                            </label>
                         </div>
-                        <Readout point={point} names={names} />
-                        <Legend points={data.points} names={names} />
+                        <Floor
+                            map={mapInfo} points={data.points} index={index} showTrail={layers.trail}
+                            heat={layers.heat ? heat.data : null} vmax={heatFilters.vmax}
+                            onPick={(i) => { setPlaying(false); setAt(i); }}
+                        />
+                        {layers.heat && (
+                            <>
+                                <HeatControls f={heatFilters} onChange={setHeatFilters} runs={heat.runs} failed={heat.failed} />
+                                <HeatLegend heat={heat.data} vmax={heatFilters.vmax} />
+                            </>
+                        )}
+                        {layers.trail && (
+                            <>
+                                <div className="replay">
+                                    <button onClick={play} disabled={n < 2}>{playing ? 'Tạm dừng' : 'Tua lại'}</button>
+                                    <input
+                                        type="range" min={0} max={n - 1} value={index} aria-label="Thời điểm trong lượt"
+                                        aria-valuetext={clock.format(Date.parse(point.time))}
+                                        onChange={(e) => {
+                                            setPlaying(false);
+                                            const i = Number(e.target.value);
+                                            setAt(i >= n - 1 ? null : i);
+                                        }}
+                                    />
+                                    <span>{clock.format(Date.parse(point.time))} · điểm {index + 1}/{n}</span>
+                                </div>
+                                <Readout point={point} names={names} />
+                                <Legend points={data.points} names={names} />
+                            </>
+                        )}
                     </>
                 )}
             </div>
@@ -170,9 +202,12 @@ export default function Robot({ devices, config, reconnects }: Props) {
     );
 }
 
-type FloorProps = { map: MapInfo; points: PatrolPoint[]; index: number; onPick: (i: number) => void };
+type FloorProps = {
+    map: MapInfo; points: PatrolPoint[]; index: number; showTrail: boolean; heat: HeatData | null; vmax: number;
+    onPick: (i: number) => void;
+};
 
-function Floor({ map, points, index, onPick }: FloorProps) {
+function Floor({ map, points, index, showTrail, heat, vmax, onPick }: FloorProps) {
     const unit = Math.max(map.width, map.height) / 700; // nét và ký hiệu to theo cỡ ảnh
     const lines = useMemo(() => segments(points, map), [points, map]);
     const marks = useMemo(() => levelMarks(points, map, 26 * unit), [points, map, unit]);
@@ -181,6 +216,7 @@ function Floor({ map, points, index, onPick }: FloorProps) {
     const [x, y] = toPixel(map, here.x, here.y);
 
     function pick(e: MouseEvent<SVGSVGElement>) {
+        if (!showTrail) return;
         const matrix = e.currentTarget.getScreenCTM();
         if (!matrix) return;
         const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
@@ -194,28 +230,33 @@ function Floor({ map, points, index, onPick }: FloorProps) {
             aria-label="Bản đồ và đường đi của robot, tô màu theo bậc chất lượng không khí"
         >
             <image href={mapImageUrl(map.map_id)} width={map.width} height={map.height} />
-            <g className="trail-ahead" strokeWidth={2 * unit}>
-                {lines.filter((s) => s.i > index).map((s) => <line key={s.i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} />)}
-            </g>
-            <g className="trail" strokeWidth={5 * unit}>
-                {lines.filter((s) => s.i <= index).map((s) => (
-                    <line key={s.i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} data-lv={s.level ?? undefined} />
-                ))}
-            </g>
-            <circle className="start" cx={sx} cy={sy} r={6 * unit} strokeWidth={2 * unit}>
-                <title>Điểm bắt đầu</title>
-            </circle>
-            {marks.filter((m) => m.i <= index).map((m) => (
-                <g key={m.i} className="mark" data-lv={m.level} transform={`translate(${m.x} ${m.y}) scale(${unit})`}>
-                    <circle r={9} />
-                    <text dy="0.35em">{m.level}</text>
+            {heat && <HeatLayer map={map} heat={heat} vmax={vmax} />}
+            {showTrail && (
+                <>
+                <g className="trail-ahead" strokeWidth={2 * unit}>
+                    {lines.filter((s) => s.i > index).map((s) => <line key={s.i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} />)}
                 </g>
-            ))}
-            {/* yaw của ROS ngược chiều kim đồng hồ; góc SVG thuận chiều */}
-            <path
-                className="bot" d="M12 0 L-8 8 L-4 0 L-8 -8 Z" data-lv={levelOf(here) ?? undefined}
-                transform={`translate(${x} ${y}) rotate(${(-here.yaw * 180) / Math.PI}) scale(${unit})`}
-            />
+                <g className="trail" strokeWidth={5 * unit}>
+                    {lines.filter((s) => s.i <= index).map((s) => (
+                        <line key={s.i} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} data-lv={s.level ?? undefined} />
+                    ))}
+                </g>
+                <circle className="start" cx={sx} cy={sy} r={6 * unit} strokeWidth={2 * unit}>
+                    <title>Điểm bắt đầu</title>
+                </circle>
+                {marks.filter((m) => m.i <= index).map((m) => (
+                    <g key={m.i} className="mark" data-lv={m.level} transform={`translate(${m.x} ${m.y}) scale(${unit})`}>
+                        <circle r={9} />
+                        <text dy="0.35em">{m.level}</text>
+                    </g>
+                ))}
+                {/* yaw của ROS ngược chiều kim đồng hồ; góc SVG thuận chiều */}
+                <path
+                    className="bot" d="M12 0 L-8 8 L-4 0 L-8 -8 Z" data-lv={levelOf(here) ?? undefined}
+                    transform={`translate(${x} ${y}) rotate(${(-here.yaw * 180) / Math.PI}) scale(${unit})`}
+                />
+                </>
+            )}
         </svg>
     );
 }

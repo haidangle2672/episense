@@ -1,7 +1,7 @@
 // Chạy: docker run --rm -v "${PWD}/web:/app" -w /app node:26.13.1-slim node --test test_patrol.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { levelCounts, levelMarks, nearestIndex, playStep, segments, toPixel } from './src/lib/patrol.ts';
+import { cellRect, heatShade, levelCounts, levelMarks, nearestIndex, playStep, segments, toPixel } from './src/lib/patrol.ts';
 
 const map = { map_id: 'hospital', resolution: 0.05, origin: [-17, -12.2], width: 672, height: 576 };
 const at = (s, x, level) => ({
@@ -44,4 +44,19 @@ test('đếm theo bậc và bước tua', () => {
     assert.deepEqual(levelCounts([at(0, 0, 1), at(1, 0, 5), at(2, 0, 5), at(3, 0), at(4, 0, null)]), [2, 1, 0, 0, 0, 2]);
     assert.equal(playStep(56), 1);
     assert.equal(playStep(2000), 7);
+});
+
+test('ô heatmap nằm đúng chỗ và trùng với đường đi (cùng toPixel)', () => {
+    // ô (19, 41) cạnh 0,5 m: mép trái 190 px, mép trên 576 - 42 * 10 = 156 px, cạnh 10 px
+    const r = cellRect(map, 0.5, { ix: 19, iy: 41 });
+    near([r.x, r.y, r.size], [190, 156, 10]);
+    // điểm (-7,4; 8,5) thuộc ô đó nên phải rơi vào trong hình vuông
+    const [px, py] = toPixel(map, -7.4, 8.5);
+    assert.ok(px >= r.x && px < r.x + r.size && py >= r.y && py < r.y + r.size, `${px},${py}`);
+    // ô nằm dưới (iy nhỏ hơn) thì ở thấp hơn trên ảnh
+    assert.ok(cellRect(map, 0.5, { ix: 19, iy: 40 }).y > r.y);
+});
+
+test('độ đậm theo thang cố định 0..vmax', () => {
+    assert.deepEqual([heatShade(0, 2), heatShade(1, 2), heatShade(5, 2), heatShade(-1, 2)], [0, 0.5, 1, 0]);
 });

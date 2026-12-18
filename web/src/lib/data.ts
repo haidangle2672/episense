@@ -3,7 +3,7 @@ import { api, refresh } from './auth';
 import { toPoints, type AirAlert, type SeriesRow } from './history';
 import type { OverviewDevice, RulesConfig } from './overview';
 import type { ChatReply } from './chat';
-import type { MapInfo, Patrol, PatrolRun } from './patrol';
+import type { HeatData, HeatRun, MapInfo, Patrol, PatrolRun } from './patrol';
 
 async function getJson<T>(path: string): Promise<T> {
     const r = await api(path);
@@ -27,6 +27,13 @@ export const fetchAirAlerts = (hours: number, deviceId?: string) =>
 export const fetchPatrols = () => getJson<Patrol[]>('/api/v1/patrols?limit=50');
 export const fetchPatrol = (deviceId: string, runId: string) =>
     getJson<PatrolRun>(`/api/v1/patrols/${encodeURIComponent(deviceId)}/${encodeURIComponent(runId)}`);
+export const fetchHeatRuns = (mapId: string) => getJson<HeatRun[]>(`/api/v1/robot/runs?map_id=${encodeURIComponent(mapId)}`);
+export function fetchHeatmap(mapId: string, o: { spanMs: number; runId: string; model: string; cell: number }) {
+    const q = new URLSearchParams({ map_id: mapId, from: new Date(Date.now() - o.spanMs).toISOString(), cell: String(o.cell) });
+    if (o.runId) q.set('run_id', o.runId);
+    if (o.model) q.set('model', o.model);
+    return getJson<HeatData>(`/api/v1/robot/heatmap?${q}`);
+}
 export const mapImageUrl = (mapId: string) => `/api/v1/maps/${encodeURIComponent(mapId)}/image`;
 /** null = server chưa có bản đồ này. */
 export async function fetchMap(mapId: string): Promise<MapInfo | null> {

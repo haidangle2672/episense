@@ -1,7 +1,7 @@
 # EpiSense — Trạng thái hiện tại
 
 > Cập nhật file này sau mỗi bước xong (Claude đề xuất nội dung, tôi duyệt rồi commit).
-> Cập nhật lần cuối: 2026-12-16
+> Cập nhật lần cuối: 2026-12-18
 
 ## Đang chạy
 - Production: server mới (Debian 13, user `danglh`, `~/episense`), IP tĩnh. https://episense.io.vn, grafana.episense.io.vn và `/api` hoạt động.
@@ -21,7 +21,13 @@
 - Bước tiếp theo là **3.5**.
 
 ## Bước đang làm
-**3.10 — topic `detection` (số muỗi kèm vị trí robot), phía server** — XONG trong repo (2026-12-18), **chờ deploy server**. Nguồn: `docs/2026-12-18_detection.md` (đề xuất của phía robot, đã duyệt).
+**3.11 — heatmap mật độ muỗi trên tab Robot** — XONG trong repo (2026-12-18), **chờ deploy server** (cần `011` và `ingestor` của 3.10 đã chạy). Nguồn: `docs/2026-12-18_heatmap.md`.
+- API (chỉ đọc, `api_ro`, cần đăng nhập): `GET /api/v1/robot/heatmap?map_id&from&to&run_id&model&cell&min_obs` (gom ô trung bình `avg(count)`, kèm `n`, `max`, cờ `enough`; gióng ô theo `origin` của bản đồ) và `GET /api/v1/robot/runs?map_id` (lượt có số liệu phát hiện, kèm danh sách model). File `api/app/heatmap.py`; test `api/test_heatmap_http.py` (chạy trong `tools/test-pose.sh`, đạt) và `api/test_sql.py`.
+- Khác đặc tả: đường dẫn có tiền tố `/api/v1/` theo quy ước của repo (đặc tả ghi `/api/robot/...`).
+- Dashboard: tab Robot có hai công tắc lớp "Đường đi" và "Heatmap mật độ muỗi". Heatmap vẽ ô vuông đè lên ảnh bản đồ bằng **cùng hàm `toPixel`** với đường đi (`cellRect` trong `web/src/lib/patrol.ts`, có test), một màu đậm dần theo thang cố định 0..vmax (chọn 1/2/3/5, mặc định 2), ô chưa đủ `min_obs` chỉ có viền đứt, rê chuột ra `n`, trung bình, lớn nhất. Bộ lọc: khoảng thời gian (mặc định 24 giờ; chọn một lượt thì bỏ giới hạn thời gian), lượt, model, cạnh ô. Mã ở `web/src/components/dashboard/Heatmap.tsx`.
+- Chưa làm: hiển thị `min_obs` như bộ lọc (cố định 3), xuất CSV cho luận văn, kiểm tra bằng mắt trên dữ liệu thật (mục 5 của đặc tả: gửi dữ liệu thử `test-heatmap-01` tại `phong_benh_1` và `kho_xe_lan`, đối chiếu với quỹ đạo của một lượt thật).
+
+**3.10 — topic `detection' (số muỗi kèm vị trí robot), phía server** — XONG trong repo (2026-12-18), **chờ deploy server**. Nguồn: `docs/2026-12-18_detection.md` (đề xuất của phía robot, đã duyệt).
 - Đã làm: ACL (`robot-01-ros` ghi `iot/v1/home/robot-01/detection`, `ingestor` đọc `detection`), migration `db/init/011_robot_detection.sql` (hypertable `robot_detection`, retention 90 ngày; `ingestor` chỉ INSERT, `api_ro`/`grafana_ro` SELECT), `ingestor` nhận và kiểm tin `detection` (dùng chung phần kiểm của `pose`), mục 4.5 trong `docs/MQTT_CONTRACT.md`, kịch bản `detection` trong `tools/test-pose.sh` (đạt).
 - Trả lời hai câu hỏi của phía robot (giả định, chờ bạn xác nhận): không cần ảnh trong MQTT; `window_s` = 5 s tạm chấp nhận, đổi được mà không sửa server (`window_s` nằm trong từng tin).
 - Chưa làm: heatmap (API và tab web). Thứ tự deploy: `git pull`, `docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' < db/init/011_robot_detection.sql`, `docker compose kill -s HUP mosquitto` (nạp lại ACL), `docker compose up -d --build ingestor`; sau đó phía robot mới bật `detection:=true`.

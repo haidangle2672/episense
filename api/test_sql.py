@@ -4,7 +4,9 @@
 #   bash:       docker compose exec -T api python - < api/test_sql.py
 import asyncio
 
-from app import admin, chat_tools, main, patrol
+from datetime import datetime, timedelta, timezone
+
+from app import admin, chat_tools, heatmap, main, patrol
 
 
 async def run():
@@ -27,6 +29,10 @@ async def run():
             await patrol.patrol(device_id="robot-01", run_id="none")
         except main.HTTPException:
             pass
+        now = datetime.now(timezone.utc)
+        await heatmap.heatmap_cells("none", 0.0, 0.0, 0.5, now - timedelta(days=1), now, None, None)
+        await heatmap.heatmap_cells("none", -1.5, 2.5, 0.25, now - timedelta(days=1), now, "run", "model")
+        await heatmap.runs(map_id="none")
         for name, args in (("get_overview", {}), ("get_history", {"device_id": "node-01", "hours": 168}),
                            ("list_alerts", {}), ("get_thresholds", {}), ("list_patrols", {"limit": 3})):
             await chat_tools.run_tool(name, args)  # tool chatbot: cùng câu SQL, qua api_ro

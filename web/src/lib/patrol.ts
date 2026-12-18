@@ -6,6 +6,10 @@ export type PatrolPoint = { time: string; x: number; y: number; yaw: number; rea
 export type PatrolRun = { device_id: string; run_id: string; map_id: string; points: PatrolPoint[] };
 export type MapInfo = { map_id: string; resolution: number; origin: [number, number]; width: number; height: number };
 
+export type HeatCell = { ix: number; iy: number; n: number; mean: number; max: number; frames: number; enough: boolean };
+export type HeatData = { map_id: string; cell: number; min_obs: number; total_obs: number; cells: HeatCell[] };
+export type HeatRun = { run_id: string; started_at: string; ended_at: string; obs: number; positive: number; max_count: number; models: string[] };
+
 export const levelOf = (p: PatrolPoint) => p.reading?.worst_level ?? null;
 
 /** Tọa độ mét trong hệ "map" của ROS -> pixel của ảnh (gốc ảnh ở trên-trái nên trục y lật lại). */
@@ -63,3 +67,12 @@ export function levelCounts(points: PatrolPoint[]): number[] {
 
 /** Mỗi nhịp tua đi bao nhiêu điểm, để lượt dài nhất cũng xem hết trong khoảng 30 giây. */
 export const playStep = (n: number) => Math.max(1, Math.ceil(n / 300));
+
+/** Ô lưới của heatmap -> hình vuông trên ảnh. Dùng đúng toPixel của đường đi nên hai lớp luôn trùng nhau. */
+export function cellRect(map: MapInfo, cell: number, c: { ix: number; iy: number }) {
+    const [x, y] = toPixel(map, map.origin[0] + c.ix * cell, map.origin[1] + (c.iy + 1) * cell); // cạnh trên của ô
+    return { x, y, size: cell / map.resolution };
+}
+
+/** Độ đậm 0..1 trên thang cố định 0..vmax (không co theo dữ liệu, để hai lượt khác nhau so sánh được). */
+export const heatShade = (mean: number, vmax: number) => Math.min(Math.max(mean / vmax, 0), 1);
