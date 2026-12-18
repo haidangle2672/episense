@@ -6,8 +6,10 @@ export type PatrolPoint = { time: string; x: number; y: number; yaw: number; rea
 export type PatrolRun = { device_id: string; run_id: string; map_id: string; points: PatrolPoint[] };
 export type MapInfo = { map_id: string; resolution: number; origin: [number, number]; width: number; height: number };
 
-export type HeatCell = { ix: number; iy: number; n: number; mean: number; max: number; frames: number; enough: boolean };
-export type HeatData = { map_id: string; cell: number; min_obs: number; total_obs: number; cells: HeatCell[] };
+export type HeatCell = { ix: number; iy: number; n: number; mean: number; max: number; frames: number; seconds: number; enough: boolean };
+export type HeatData = {
+    map_id: string; cell: number; min_obs: number; total_obs: number; window_s: { min: number; max: number } | null; cells: HeatCell[];
+};
 export type HeatRun = { run_id: string; started_at: string; ended_at: string; obs: number; positive: number; max_count: number; models: string[] };
 
 export const levelOf = (p: PatrolPoint) => p.reading?.worst_level ?? null;
@@ -76,3 +78,11 @@ export function cellRect(map: MapInfo, cell: number, c: { ix: number; iy: number
 
 /** Độ đậm 0..1 trên thang cố định 0..vmax (không co theo dữ liệu, để hai lượt khác nhau so sánh được). */
 export const heatShade = (mean: number, vmax: number) => Math.min(Math.max(mean / vmax, 0), 1);
+
+/** Độ dài một lần quan sát (cửa sổ đếm) để ghi vào chú giải; mixed = các lượt dùng độ dài khác nhau nên "muỗi / lần" khó so sánh. */
+export function windowText(w: { min: number; max: number } | null | undefined): { text: string; mixed: boolean } {
+    if (!w) return { text: 'độ dài do robot đặt', mixed: false };
+    const f = (v: number) => String(Math.round(v * 10) / 10);
+    const [a, b] = [f(w.min), f(w.max)];
+    return a === b ? { text: `${a} s`, mixed: false } : { text: `${a}–${b} s`, mixed: true };
+}

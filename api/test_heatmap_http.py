@@ -50,12 +50,18 @@ assert (c[A]["n"], c[A]["mean"], c[A]["max"], c[A]["enough"]) == (4, 2.5, 4, Tru
 assert (c[B]["n"], c[B]["mean"], c[B]["enough"]) == (3, 0.0, True), c[B]    # đã quan sát, không có muỗi: vẫn có ô
 assert (c[C]["n"], c[C]["enough"]) == (1, False), c[C]                      # chưa đủ min_obs: trả kèm cờ
 assert body["total_obs"] == 8 and c[A]["frames"] == 80, body
+# thời gian đã quan sát = tổng window_s của từng tin (lượt 2 dùng cửa sổ 10 s), khoảng cửa sổ trả riêng
+assert (c[A]["seconds"], c[B]["seconds"], c[C]["seconds"]) == (25, 15, 5), [c[k]["seconds"] for k in (A, B, C)]
+assert body["window_s"] == {"min": 5, "max": 10} and "wmin" not in c[A], body
 print("OK  gom ô, trung bình, cờ enough, không lẫn bản đồ khác và lượt quá 24 giờ")
 
 body, c = cells("heatmap?map_id=m&run_id=test-heat-1")
 assert body["total_obs"] == 7 and (c[A]["n"], c[A]["mean"]) == (3, 2.0), c[A]
+assert body["window_s"] == {"min": 5, "max": 5}, body
 body, c = cells("heatmap?map_id=m&model=m2")
 assert set(c) == {A} and (c[A]["n"], c[A]["mean"], c[A]["enough"]) == (1, 4.0, False), c
+empty = expect(200, "heatmap?map_id=m&model=khong-co")
+assert empty["cells"] == [] and empty["total_obs"] == 0 and empty["window_s"] is None, empty
 _, c = cells("heatmap?map_id=m&min_obs=1")
 assert all(x["enough"] for x in c.values())
 _, c = cells("heatmap?map_id=m&min_obs=5")

@@ -1,8 +1,8 @@
 // Lớp heatmap mật độ muỗi trên bản đồ của tab Robot (đặc tả: docs/2026-12-18_heatmap.md).
 import { useEffect, useState } from 'react';
 import { fetchHeatmap, fetchHeatRuns } from '../../lib/data';
-import { formatDateTime } from '../../lib/format';
-import { cellRect, heatShade, type HeatData, type HeatRun, type MapInfo } from '../../lib/patrol';
+import { formatDateTime, formatDuration } from '../../lib/format';
+import { cellRect, heatShade, windowText, type HeatData, type HeatRun, type MapInfo } from '../../lib/patrol';
 
 const DAY = 86_400_000;
 const RANGES: [string, string, number][] = [['24h', '24 giờ', DAY], ['7d', '7 ngày', 7 * DAY], ['30d', '30 ngày', 30 * DAY], ['90d', '90 ngày', 90 * DAY]];
@@ -54,7 +54,7 @@ export function HeatLayer({ map, heat, vmax }: { map: MapInfo; heat: HeatData; v
             {heat.cells.map((c) => {
                 const { x, y, size } = cellRect(map, heat.cell, c);
                 // shortcut: chỉ có chú thích khi rê chuột (<title>); cần bảng chữ cho người đọc màn hình thì thêm sau
-                const tip = `${c.n} lần quan sát · trung bình ${round2(c.mean)} muỗi · nhiều nhất ${c.max}${c.enough ? '' : ' · chưa đủ lần quan sát nên không tô màu'}`;
+                const tip = `${c.n} lần quan sát (${formatDuration(c.seconds * 1000)}) · trung bình ${round2(c.mean)} muỗi · nhiều nhất ${c.max}${c.enough ? '' : ' · chưa đủ lần quan sát nên không tô màu'}`;
                 return (
                     <rect
                         key={`${c.ix}/${c.iy}`} className={c.enough ? 'heat-cell' : 'heat-thin'} x={x} y={y} width={size} height={size}
@@ -116,14 +116,18 @@ export function HeatControls({ f, onChange, runs, failed }: ControlsProps) {
 }
 
 export function HeatLegend({ heat, vmax }: { heat: HeatData | null; vmax: number }) {
+    const win = windowText(heat?.window_s);
     return (
         <div className="heat-legend">
             <p className="heat-scale">
                 <span>0</span>
                 <span className="heat-ramp" aria-hidden="true" />
                 <span>{vmax}+</span>
-                <span>muỗi / lần quan sát (cửa sổ 5 s)</span>
+                <span>muỗi / lần quan sát (mỗi lần: {win.text})</span>
             </p>
+            {win.mixed && (
+                <p role="note">Các lần quan sát dùng độ dài cửa sổ khác nhau, nên “muỗi / lần quan sát” chưa so sánh trực tiếp được. Lọc theo lượt hoặc model để so sánh.</p>
+            )}
             {heat && heat.total_obs === 0 && <p className="chart-empty">Chưa có lần quan sát nào trong bộ lọc này.</p>}
             <ul className="legend" aria-label="Chú giải heatmap">
                 <li><span className="heat-key thin" aria-hidden="true" />Viền đứt: chưa đủ {heat?.min_obs ?? 3} lần quan sát, không tô màu</li>

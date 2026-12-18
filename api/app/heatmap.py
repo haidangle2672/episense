@@ -23,7 +23,10 @@ async def heatmap_cells(map_id, ox, oy, cell, t_from, t_to, run_id, model):
                   count(*)          AS n,
                   avg(d.count)::float AS mean,
                   max(d.count)      AS max,
-                  sum(d.frames)::int AS frames
+                  sum(d.frames)::int AS frames,
+                  sum(d.window_s)::float AS seconds,
+                  min(d.window_s)::float AS wmin,
+                  max(d.window_s)::float AS wmax
            FROM robot_detection d
            WHERE d.map_id = %s AND d.time >= %s AND d.time < %s
              AND (%s::text IS NULL OR d.run_id = %s)
@@ -52,10 +55,13 @@ async def heatmap(
         raise HTTPException(422, "khoảng thời gian không hợp lệ")
     ox, oy = info["origin"]
     rows = await heatmap_cells(map_id, ox, oy, cell, t_from, t_to, run_id, model)
-    cells = [{**r, "enough": r["n"] >= min_obs} for r in rows]
+    cells = [{**{k: v for k, v in r.items() if k not in ("wmin", "wmax")}, "enough": r["n"] >= min_obs} for r in rows]
+    # độ dài cửa sổ do robot đặt, đo bằng window_s trong từng tin: trả khoảng thật để giao diện không phải đoán
+    window_s = {"min": min(r["wmin"] for r in rows), "max": max(r["wmax"] for r in rows)} if rows else None
     return {
         "map_id": map_id, "cell": cell, "origin": info["origin"], "resolution": info["resolution"],
-        "min_obs": min_obs, "from": t_from, "to": t_to, "total_obs": sum(r["n"] for r in rows), "cells": cells,
+        "min_obs": min_obs, "from": t_from, "to": t_to, "total_obs": sum(r["n"] for r in rows), "window_s": window_s,
+        "cells": cells,
     }
 
 

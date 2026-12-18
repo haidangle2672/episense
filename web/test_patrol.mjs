@@ -1,7 +1,7 @@
 // Chạy: docker run --rm -v "${PWD}/web:/app" -w /app node:26.13.1-slim node --test test_patrol.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cellRect, heatShade, levelCounts, levelMarks, nearestIndex, playStep, segments, toPixel } from './src/lib/patrol.ts';
+import { cellRect, heatShade, windowText, levelCounts, levelMarks, nearestIndex, playStep, segments, toPixel } from './src/lib/patrol.ts';
 
 const map = { map_id: 'hospital', resolution: 0.05, origin: [-17, -12.2], width: 672, height: 576 };
 const at = (s, x, level) => ({
@@ -59,4 +59,11 @@ test('ô heatmap nằm đúng chỗ và trùng với đường đi (cùng toPixe
 
 test('độ đậm theo thang cố định 0..vmax', () => {
     assert.deepEqual([heatShade(0, 2), heatShade(1, 2), heatShade(5, 2), heatShade(-1, 2)], [0, 0.5, 1, 0]);
+});
+
+test('chú giải độ dài một lần quan sát lấy từ dữ liệu', () => {
+    assert.deepEqual(windowText({ min: 5, max: 5 }), { text: '5 s', mixed: false });
+    assert.deepEqual(windowText({ min: 3, max: 10 }), { text: '3–10 s', mixed: true });
+    assert.deepEqual(windowText({ min: 4.96, max: 5.04 }), { text: '5 s', mixed: false }); // chênh dưới 0,1 s không đáng kể
+    assert.equal(windowText(null).mixed, false);
 });
