@@ -162,7 +162,7 @@ export default function Robot({ devices, config, reconnects }: Props) {
                             </label>
                             <label>
                                 <input type="checkbox" checked={layers.heat} onChange={(e) => setLayers({ ...layers, heat: e.target.checked })} />
-                                Heatmap mật độ muỗi
+                                Mật độ muỗi tại waypoint
                             </label>
                         </div>
                         <Floor
@@ -230,7 +230,6 @@ function Floor({ map, points, index, showTrail, heat, vmax, onPick }: FloorProps
             aria-label="Bản đồ và đường đi của robot, tô màu theo bậc chất lượng không khí"
         >
             <image href={mapImageUrl(map.map_id)} width={map.width} height={map.height} />
-            {heat && <HeatLayer map={map} heat={heat} vmax={vmax} />}
             {showTrail && (
                 <>
                 <g className="trail-ahead" strokeWidth={2 * unit}>
@@ -250,6 +249,11 @@ function Floor({ map, points, index, showTrail, heat, vmax, onPick }: FloorProps
                         <text dy="0.35em">{m.level}</text>
                     </g>
                 ))}
+                </>
+            )}
+            {heat && <HeatLayer map={map} heat={heat} vmax={vmax} unit={unit} />}
+            {showTrail && (
+                <>
                 {/* yaw của ROS ngược chiều kim đồng hồ; góc SVG thuận chiều */}
                 <path
                     className="bot" d="M12 0 L-8 8 L-4 0 L-8 -8 Z" data-lv={levelOf(here) ?? undefined}

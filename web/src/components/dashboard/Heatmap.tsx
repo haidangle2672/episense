@@ -1,17 +1,16 @@
-// Lớp heatmap mật độ muỗi trên bản đồ của tab Robot (đặc tả: docs/2026-12-18_heatmap.md).
+// Mật độ muỗi tại từng waypoint, vẽ trên bản đồ của tab Robot (đặc tả: docs/2026-12-18_heatmap.md).
 import { useEffect, useState } from 'react';
 import { fetchHeatmap, fetchHeatRuns } from '../../lib/data';
 import { formatDateTime, formatDuration } from '../../lib/format';
-import { cellRect, heatShade, windowText, type HeatData, type HeatRun, type MapInfo } from '../../lib/patrol';
+import { heatShade, toPixel, windowText, type HeatData, type HeatRun, type MapInfo } from '../../lib/patrol';
 
 const DAY = 86_400_000;
 const RANGES: [string, string, number][] = [['24h', '24 giờ', DAY], ['7d', '7 ngày', 7 * DAY], ['30d', '30 ngày', 30 * DAY], ['90d', '90 ngày', 90 * DAY]];
-const CELLS = [0.25, 0.5, 1, 2];
 const VMAXES = [1, 2, 3, 5];
-const round2 = (v: number) => Math.round(v * 100) / 100;
+const num = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
 
-export type HeatFilters = { range: string; runId: string; model: string; cell: number; vmax: number };
-export const defaultHeat: HeatFilters = { range: '24h', runId: '', model: '', cell: 0.5, vmax: 2 };
+export type HeatFilters = { range: string; runId: string; model: string; vmax: number };
+export const defaultHeat: HeatFilters = { range: '24h', runId: '', model: '', vmax: 2 };
 
 /** Tải heatmap và danh sách lượt khi `on`; làm mới mỗi 30 giây. Không có bản đồ (mapId rỗng) thì không gọi gì. */
 export function useHeatmap(mapId: string | undefined, on: boolean, f: HeatFilters, reconnects: number) {
@@ -20,13 +19,13 @@ export function useHeatmap(mapId: string | undefined, on: boolean, f: HeatFilter
     const [failed, setFailed] = useState(false);
     // chọn một lượt thì bỏ giới hạn thời gian, kẻo lượt cũ hơn khoảng đang chọn hiện ra trống
     const span = f.runId ? 90 * DAY : (RANGES.find((r) => r[0] === f.range)?.[2] ?? DAY);
-    const key = `${mapId}|${span}|${f.runId}|${f.model}|${f.cell}`;
+    const key = `${mapId}|${span}|${f.runId}|${f.model}`;
 
     useEffect(() => {
         if (!on || !mapId) return;
         let cancelled = false;
         const load = () =>
-            Promise.all([fetchHeatRuns(mapId), fetchHeatmap(mapId, { spanMs: span, runId: f.runId, model: f.model, cell: f.cell })])
+            Promise.all([fetchHeatRuns(mapId), fetchHeatmap(mapId, { spanMs: span, runId: f.runId, model: f.model })])
                 .then(([list, data]) => {
                     if (cancelled) return;
                     setRuns({ mapId, list });
@@ -47,21 +46,22 @@ export function useHeatmap(mapId: string | undefined, on: boolean, f: HeatFilter
     return { runs: runs && runs.mapId === mapId ? runs.list : [], data: result && result.key === key ? result.data : null, failed };
 }
 
-/** Các ô vuông vẽ đè lên ảnh bản đồ, cùng khung với đường đi (dùng chung toPixel). */
-export function HeatLayer({ map, heat, vmax }: { map: MapInfo; heat: HeatData; vmax: number }) {
+/** Vòng tròn tại các waypoint đủ số lần quan sát, cùng khung với đường đi (dùng chung toPixel). */
+export function HeatLayer({ map, heat, vmax, unit }: { map: MapInfo; heat: HeatData; vmax: number; unit: number }) {
+    const r = heat.radius / map.resolution;
     return (
         <g className="heat">
-            {heat.cells.map((c) => {
-                const { x, y, size } = cellRect(map, heat.cell, c);
-                // shortcut: chỉ có chú thích khi rê chuột (<title>); cần bảng chữ cho người đọc màn hình thì thêm sau
-                const tip = `${c.n} lần quan sát (${formatDuration(c.seconds * 1000)}) · trung bình ${round2(c.mean)} muỗi · nhiều nhất ${c.max}${c.enough ? '' : ' · chưa đủ lần quan sát nên không tô màu'}`;
+            {heat.waypoints?.filter((w) => w.enough).map((w) => {
+                const [x, y] = toPixel(map, w.x, w.y);
+                const mean = w.mean ?? 0;
                 return (
-                    <rect
-                        key={`${c.ix}/${c.iy}`} className={c.enough ? 'heat-cell' : 'heat-thin'} x={x} y={y} width={size} height={size}
-                        fillOpacity={c.enough ? 0.12 + 0.78 * heatShade(c.mean, vmax) : undefined}
-                    >
-                        <title>{tip}</title>
-                    </rect>
+                    <g key={w.name} transform={`translate(${x} ${y})`}>
+                        <title>{`${w.label}: trung bình ${num.format(mean)} muỗi · nhiều nhất ${w.max} · ${w.n} lần quan sát (${formatDuration(w.seconds * 1000)})`}</title>
+                        <circle className="heat-base" r={r} />
+                        <circle className="heat-spot" r={r} fillOpacity={0.12 + 0.78 * heatShade(mean, vmax)} strokeWidth={1.5 * unit} />
+                        <text dy="0.35em" fontSize={15 * unit} strokeWidth={3 * unit}>{num.format(mean)}</text>
+                        <text y={r + 13 * unit} fontSize={12 * unit} strokeWidth={3 * unit}>{w.label}</text>
+                    </g>
                 );
             })}
         </g>
@@ -100,12 +100,6 @@ export function HeatControls({ f, onChange, runs, failed }: ControlsProps) {
                 </select>
             </label>
             <label>
-                Cạnh ô
-                <select value={f.cell} onChange={(e) => set({ cell: Number(e.target.value) })}>
-                    {CELLS.map((c) => <option key={c} value={c}>{c} m</option>)}
-                </select>
-            </label>
-            <label>
                 Thang màu tối đa
                 <select value={f.vmax} onChange={(e) => set({ vmax: Number(e.target.value) })}>
                     {VMAXES.map((v) => <option key={v} value={v}>{v} muỗi</option>)}
@@ -128,14 +122,30 @@ export function HeatLegend({ heat, vmax }: { heat: HeatData | null; vmax: number
             {win.mixed && (
                 <p role="note">Các lần quan sát dùng độ dài cửa sổ khác nhau, nên “muỗi / lần quan sát” chưa so sánh trực tiếp được. Lọc theo lượt hoặc model để so sánh.</p>
             )}
-            {heat && heat.total_obs === 0 && <p className="chart-empty">Chưa có lần quan sát nào trong bộ lọc này.</p>}
-            <ul className="legend" aria-label="Chú giải heatmap">
-                <li><span className="heat-key thin" aria-hidden="true" />Viền đứt: chưa đủ {heat?.min_obs ?? 3} lần quan sát, không tô màu</li>
-                <li>Ô trống: robot chưa quan sát chỗ đó (khác với “0 muỗi”: ô nhạt nhất)</li>
-                {heat && <li>Ô {heat.cell} m · {heat.total_obs} lần quan sát</li>}
-            </ul>
+            {heat && !heat.waypoints && (
+                <p className="chart-empty">Máy chủ chưa có danh sách waypoint của bản đồ “{heat.map_id}” nên không gộp được số liệu.</p>
+            )}
+            {heat?.waypoints && (
+                <table className="episodes">
+                    <caption className="sr-only">Mật độ muỗi tại từng waypoint</caption>
+                    <thead>
+                        <tr><th>Waypoint</th><th>Muỗi / lần</th><th>Nhiều nhất</th><th>Lần quan sát</th></tr>
+                    </thead>
+                    <tbody>
+                        {heat.waypoints.map((w) => (
+                            <tr key={w.name}>
+                                <td>{w.label}</td>
+                                <td>{w.enough ? num.format(w.mean ?? 0) : <span className="muted">chưa đủ dữ liệu</span>}</td>
+                                <td>{w.enough ? w.max : '–'}</td>
+                                <td>{w.n}{w.n > 0 && ` (${formatDuration(w.seconds * 1000)})`}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            )}
             <p className="muted robot-note">
-                Giá trị là cận dưới số muỗi có mặt, không phải mật độ tuyệt đối. Vị trí là của robot, có thể lệch tới 2,5 m khi robot đang chạy.
+                {heat?.waypoints && `Gộp các lần quan sát trong bán kính ${heat.radius} m quanh waypoint; cần ít nhất ${heat.min_obs} lần mới hiện trên bản đồ. ${heat.outside_obs} lần quan sát khi robot di chuyển giữa các điểm không được tính. `}
+                Giá trị là cận dưới số muỗi có mặt, không phải mật độ tuyệt đối.
             </p>
         </div>
     );

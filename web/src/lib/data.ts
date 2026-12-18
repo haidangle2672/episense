@@ -28,8 +28,8 @@ export const fetchPatrols = () => getJson<Patrol[]>('/api/v1/patrols?limit=50');
 export const fetchPatrol = (deviceId: string, runId: string) =>
     getJson<PatrolRun>(`/api/v1/patrols/${encodeURIComponent(deviceId)}/${encodeURIComponent(runId)}`);
 export const fetchHeatRuns = (mapId: string) => getJson<HeatRun[]>(`/api/v1/robot/runs?map_id=${encodeURIComponent(mapId)}`);
-export function fetchHeatmap(mapId: string, o: { spanMs: number; runId: string; model: string; cell: number }) {
-    const q = new URLSearchParams({ map_id: mapId, from: new Date(Date.now() - o.spanMs).toISOString(), cell: String(o.cell) });
+export function fetchHeatmap(mapId: string, o: { spanMs: number; runId: string; model: string }) {
+    const q = new URLSearchParams({ map_id: mapId, from: new Date(Date.now() - o.spanMs).toISOString() });
     if (o.runId) q.set('run_id', o.runId);
     if (o.model) q.set('model', o.model);
     return getJson<HeatData>(`/api/v1/robot/heatmap?${q}`);

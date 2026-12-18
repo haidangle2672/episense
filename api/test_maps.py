@@ -4,7 +4,7 @@ import struct
 import tempfile
 from pathlib import Path
 
-from app.maps import ID_PATTERN, load_map
+from app.maps import ID_PATTERN, load_map, load_waypoints
 
 PNG = b"\x89PNG\r\n\x1a\n" + struct.pack(">I4sII", 13, b"IHDR", 672, 576)
 YAML = """image: /home/someone/maps/x.pgm
@@ -39,6 +39,20 @@ with tempfile.TemporaryDirectory() as tmp:
     assert bad(d, yaml=YAML.replace("0.000000]", "1.57]"))
     assert bad(d, yaml=YAML.replace("[-17.000000, ", "["))
     assert bad(d, png=b"P5\n672 576\n255\n")  # đổi đuôi PGM thành PNG
+
+    assert load_waypoints(d, "m") is None
+    wp = d / "m.waypoints.json"
+    wp.write_text('[{"name": "a", "label": "Phòng A", "x": 1, "y": -2.5}, {"name": "b", "x": 0, "y": 0}]', "utf-8-sig")
+    assert load_waypoints(d, "m") == [{"name": "a", "label": "Phòng A", "x": 1, "y": -2.5},
+                                      {"name": "b", "label": "b", "x": 0, "y": 0}]
+    for broken in ("khong phai json", "{}", "[1]", '[{"x": 0, "y": 0}]', '[{"name": "a", "x": "0", "y": 0}]',
+                   '[{"name": "a", "x": NaN, "y": 0}]', '[{"name": "a", "x": 0, "y": 0}, {"name": "a", "x": 1, "y": 1}]'):
+        wp.write_text(broken, "utf-8")
+        try:
+            load_waypoints(d, "m")
+        except ValueError:
+            continue
+        raise AssertionError(f"phải từ chối: {broken}")
 
 for ok in ("hospital", "home-f1", "gazebo_2"):
     assert re.fullmatch(ID_PATTERN, ok)

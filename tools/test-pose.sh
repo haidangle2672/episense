@@ -97,13 +97,14 @@ sql "INSERT INTO robot_pose (time, site, device_id, run_id, map_id, x, y, yaw)
      FROM (VALUES (-2.0, 'sim-t', 2, 100, 500, 0), (0.5, 'sim-t', 4, 900, 700, 0), (2.0, 'sim-t', 1, 10, 450, 0),
                   (0.0, 'node-01', 5, 3000, 2000, 0), (60.0, 'sim-t', 3, 400, 900, 1)) AS v(s, d, aqi, tvoc, eco2, valid)"
 
-# Heatmap: ô A = 3 lần count 2 (lượt 1) + 1 lần count 4 (lượt 2) + 1 lần count 7 cách đây 3 ngày; ô B = 3 lần count 0; ô C = 1 lần count 1
+# Heatmap: waypoint A = 3 lần count 2 (lượt 1) + 1 lần count 4 (lượt 2) + 1 lần count 7 cách đây 3 ngày; B = 3 lần count 0; C = 1 lần count 1;
+# (-3, 3) không gần waypoint nào
 sql "INSERT INTO robot_detection (time, site, device_id, run_id, map_id, x, y, yaw, count, conf_max, frames, window_s, model)
      SELECT date_trunc('second', now()) + s * interval '1 s', 'home', 'sim-t', run, map, x, y, 0, cnt, CASE WHEN cnt > 0 THEN 0.7 END, 20, w, model
      FROM (VALUES (-600, 'test-heat-1', 'm', -7.4, 8.5, 2, 'm1', 5), (-595, 'test-heat-1', 'm', -7.4, 8.5, 2, 'm1', 5),
                   (-590, 'test-heat-1', 'm', -7.4, 8.5, 2, 'm1', 5), (-580, 'test-heat-1', 'm', 7.1, -2.3, 0, 'm1', 5),
                   (-575, 'test-heat-1', 'm', 7.1, -2.3, 0, 'm1', 5), (-570, 'test-heat-1', 'm', 7.1, -2.3, 0, 'm1', 5),
-                  (-560, 'test-heat-1', 'm', 0.2, 0.4, 1, 'm1', 5), (-540, 'test-heat-1', 'zzz', -7.4, 8.5, 9, 'm1', 5),
+                  (-560, 'test-heat-1', 'm', 0.2, 0.4, 1, 'm1', 5), (-550, 'test-heat-1', 'm', -3, 3, 3, 'm1', 5), (-540, 'test-heat-1', 'zzz', -7.4, 8.5, 9, 'm1', 5),
                   (-300, 'test-heat-2', 'm', -7.4, 8.5, 4, 'm2', 10), (-259200, 'test-heat-old', 'm', -7.4, 8.5, 7, 'm1', 5))
           AS v(s, run, map, x, y, cnt, model, w)"
 

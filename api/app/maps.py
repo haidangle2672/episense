@@ -1,5 +1,8 @@
 # api/app/maps.py
 """Đọc bản đồ ROS: <map_id>.png + <map_id>.yaml (của map_server). Python thuần để test không cần FastAPI."""
+import json
+import math
+import re
 import struct
 from pathlib import Path
 
@@ -31,3 +34,25 @@ def load_map(directory, map_id):
         raise ValueError("ảnh không phải PNG")
     width, height = struct.unpack(">II", head[16:24])
     return {"map_id": map_id, "resolution": resolution, "origin": [x, y], "width": width, "height": height}
+
+
+def load_waypoints(directory, map_id):
+    """Điểm dừng đo của robot từ <map_id>.waypoints.json: [{"name", "label", "x", "y"}], mét, hệ "map".
+
+    None nếu thiếu file; ValueError nếu sai. Tọa độ phải khớp danh sách waypoint phía robot.
+    """
+    file = Path(directory) / f"{map_id}.waypoints.json"
+    if not file.is_file():
+        return None
+    items = json.loads(file.read_text("utf-8-sig"))     # JSONDecodeError là ValueError; -sig: Notepad có thể thêm BOM
+    if not isinstance(items, list) or not all(isinstance(w, dict) for w in items):
+        raise ValueError("waypoint phải là danh sách các object")
+    out = []
+    for w in items:
+        name, x, y = w.get("name"), w.get("x"), w.get("y")
+        if not isinstance(name, str) or not re.fullmatch(ID_PATTERN, name) or any(name == p["name"] for p in out):
+            raise ValueError(f"tên waypoint sai hoặc trùng: {name!r}")
+        if not all(type(v) in (int, float) and math.isfinite(v) for v in (x, y)):
+            raise ValueError(f"tọa độ waypoint {name} không hợp lệ")
+        out.append({"name": name, "label": str(w.get("label") or name), "x": float(x), "y": float(y)})
+    return out

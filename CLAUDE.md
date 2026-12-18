@@ -47,7 +47,7 @@ api --HTTPS :443 (đi ra ngoài)--> API của Anthropic (chatbot)
 | `api/` | FastAPI: login cookie-session (argon2id) + CSRF + role; số đo, cảnh báo, robot, SSE `/api/v1/stream`, quản trị user/luật, chatbot; test `test_*.py` |
 | `db/init/` | SQL khởi tạo theo thứ tự `001_…` → `010_…`; thêm file mới, KHÔNG sửa file đã chạy trên server |
 | `robot/` | Node ROS Noetic `pose_bridge.py` chạy trên mini PC của robot, gửi vị trí; cấu hình mẫu `robot.env.example` |
-| `maps/` | Bản đồ robot (`<map_id>.png` + `.yaml`): không commit, không nằm trong backup DB |
+| `maps/` | Bản đồ robot (`<map_id>.png` + `.yaml`) và điểm dừng đo (`<map_id>.waypoints.json`): không commit, không nằm trong backup DB |
 | `web/` | Astro + React islands (dashboard Recharts). Build bằng `tools/build-web.sh` (Node trong Docker) |
 | `caddy/` | Caddyfile: HTTPS Let's Encrypt, security headers/CSP |
 | `grafana/provisioning/` | Datasource/dashboard provisioning |

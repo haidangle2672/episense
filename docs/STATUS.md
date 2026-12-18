@@ -7,7 +7,7 @@
 - Production: server mới (Debian 13, user `danglh`, `~/episense`), IP tĩnh. https://episense.io.vn, grafana.episense.io.vn và `/api` hoạt động.
 - Cổng **8883** đã mở từ Internet; ESP32 kết nối được tới MQTT broker (TLS).
 - Services: mosquitto, db, ingestor, grafana, alerter2, api, caddy. (`alerter` cũ đã gỡ ở 3.9a.)
-- DB migration đã áp dụng đến `009` (005 air quality + devices, 006 alert_rules + air_alert_events, 007 health alerts, 008 quản lý user, 009 vị trí robot); `010` (role `ingestor`, 2026-12-14); `011` (bảng `robot_detection`) **chưa áp dụng trên server**.
+- DB migration đã áp dụng đến `009` (005 air quality + devices, 006 alert_rules + air_alert_events, 007 health alerts, 008 quản lý user, 009 vị trí robot); `010` (role `ingestor`, 2026-12-14); `011` (bảng `robot_detection`, 2026-12-18).
 - Thiết bị: `node-01..03` (Phòng 1–3, gửi 15 s), `robot-01` (gửi 2 s), payload v2.
 
 ## Đã xong và đã test đạt
@@ -21,17 +21,17 @@
 - Bước tiếp theo là **3.5**.
 
 ## Bước đang làm
-**3.11 — heatmap mật độ muỗi trên tab Robot** — XONG trong repo (2026-12-18), **chờ deploy server** (cần `011` và `ingestor` của 3.10 đã chạy). Nguồn: `docs/2026-12-18_heatmap.md`.
-- API (chỉ đọc, `api_ro`, cần đăng nhập): `GET /api/v1/robot/heatmap?map_id&from&to&run_id&model&cell&min_obs` (gom ô trung bình `avg(count)`, kèm `n`, `max`, cờ `enough`; gióng ô theo `origin` của bản đồ) và `GET /api/v1/robot/runs?map_id` (lượt có số liệu phát hiện, kèm danh sách model). File `api/app/heatmap.py`; test `api/test_heatmap_http.py` (chạy trong `tools/test-pose.sh`, đạt) và `api/test_sql.py`.
-- Khác đặc tả: đường dẫn có tiền tố `/api/v1/` theo quy ước của repo (đặc tả ghi `/api/robot/...`).
-- Dashboard: tab Robot có hai công tắc lớp "Đường đi" và "Heatmap mật độ muỗi". Heatmap vẽ ô vuông đè lên ảnh bản đồ bằng **cùng hàm `toPixel`** với đường đi (`cellRect` trong `web/src/lib/patrol.ts`, có test), một màu đậm dần theo thang cố định 0..vmax (chọn 1/2/3/5, mặc định 2), ô chưa đủ `min_obs` chỉ có viền đứt, rê chuột ra `n`, trung bình, lớn nhất. Bộ lọc: khoảng thời gian (mặc định 24 giờ; chọn một lượt thì bỏ giới hạn thời gian), lượt, model, cạnh ô. Mã ở `web/src/components/dashboard/Heatmap.tsx`.
-- Thời gian một lần quan sát lấy từ `window_s` trong từng tin (robot đặt, mặc định 5 s): API trả `window_s` {min, max} của bộ lọc và `seconds` (tổng thời gian đã quan sát) của từng ô; chú giải ghi độ dài thật và cảnh báo khi các lần quan sát dùng cửa sổ khác nhau (muỗi / lần quan sát khi đó chưa so sánh trực tiếp được). Tooltip ô ghi cả tổng thời gian.
-- Chưa làm: hiển thị `min_obs` như bộ lọc (cố định 3), xuất CSV cho luận văn, kiểm tra bằng mắt trên dữ liệu thật (mục 5 của đặc tả: gửi dữ liệu thử `test-heatmap-01` tại `phong_benh_1` và `kho_xe_lan`, đối chiếu với quỹ đạo của một lượt thật).
+**3.11 — heatmap mật độ muỗi trên tab Robot** — XONG, đã deploy (2026-12-18). Nguồn: `docs/2026-12-18_heatmap.md`.
+- Bản đầu (lưới ô vuông) đã deploy. **Bản gom theo waypoint: XONG trong repo, chờ deploy lại** `api`, web và chép `maps/hospital.waypoints.json` lên server (file này không commit, như các file khác trong `maps/`).
+- API (chỉ đọc, `api_ro`, cần đăng nhập): `GET /api/v1/robot/heatmap?map_id&from&to&run_id&model&min_obs` gộp mỗi lần quan sát vào waypoint gần nhất trong bán kính 1 m (`RADIUS_M`, `api/app/heatmap.py`), trả `n`, `mean`, `max`, `seconds`, cờ `enough` của mọi waypoint, `outside_obs` (lần quan sát khi robot di chuyển, không tính) và `window_s` {min, max}. Chưa có file waypoint thì `waypoints` = null. `GET /api/v1/robot/runs?map_id`: lượt có số liệu, kèm danh sách model.
+- Dashboard: lớp "Mật độ muỗi tại waypoint" trên tab Robot, vòng tròn kèm số và tên phòng, chỉ hiện waypoint đủ 3 lần quan sát; bảng bên dưới liệt kê đủ mọi waypoint. Thang màu cố định 0..vmax. Mã ở `web/src/components/dashboard/Heatmap.tsx`.
+- Đổi waypoint ở phía robot thì phải sửa `maps/<map_id>.waypoints.json` theo (cùng `name`, `x`, `y`); hai waypoint phải cách nhau hơn 2 m. Robot dừng 25 s mỗi điểm: ít nhất 4 cửa sổ 5 s trọn vẹn, dư một lần so với `min_obs` = 3.
+- Chưa làm: xuất CSV cho luận văn; đối chiếu với một lượt robot thật.
 
-**3.10 — topic `detection' (số muỗi kèm vị trí robot), phía server** — XONG trong repo (2026-12-18), **chờ deploy server**. Nguồn: `docs/2026-12-18_detection.md` (đề xuất của phía robot, đã duyệt).
+**3.10 — topic `detection` (số muỗi kèm vị trí robot), phía server** — XONG, đã deploy (2026-12-18). Nguồn: `docs/2026-12-18_detection.md` (đề xuất của phía robot, đã duyệt).
 - Đã làm: ACL (`robot-01-ros` ghi `iot/v1/home/robot-01/detection`, `ingestor` đọc `detection`), migration `db/init/011_robot_detection.sql` (hypertable `robot_detection`, retention 90 ngày; `ingestor` chỉ INSERT, `api_ro`/`grafana_ro` SELECT), `ingestor` nhận và kiểm tin `detection` (dùng chung phần kiểm của `pose`), mục 4.5 trong `docs/MQTT_CONTRACT.md`, kịch bản `detection` trong `tools/test-pose.sh` (đạt).
 - Trả lời hai câu hỏi của phía robot (giả định, chờ bạn xác nhận): không cần ảnh trong MQTT; `window_s` = 5 s tạm chấp nhận, đổi được mà không sửa server (`window_s` nằm trong từng tin).
-- Chưa làm: heatmap (API và tab web). Thứ tự deploy: `git pull`, `docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' < db/init/011_robot_detection.sql`, `docker compose kill -s HUP mosquitto` (nạp lại ACL), `docker compose up -d --build ingestor`; sau đó phía robot mới bật `detection:=true`.
+- Thứ tự deploy: `git pull`, `docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' < db/init/011_robot_detection.sql`, `docker compose kill -s HUP mosquitto` (nạp lại ACL), `docker compose up -d --build ingestor`; sau đó phía robot mới bật `detection:=true`.
 - `restore-db.sh`/`restore-test.sh` chưa đếm `robot_detection` (bản sao lưu cũ chưa có bảng này nên sẽ lỗi nếu đếm); thêm sau khi có bản sao lưu mới.
 
 **3.9 — rà soát toàn hệ thống** — XONG (2026-12-14).

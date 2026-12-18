@@ -894,16 +894,22 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
     --heat: light-dark(#c2410c, #fb923c);
 }
 
-.floor .heat-cell {
-    fill: var(--heat);
+.floor .heat-base {
+    fill: var(--specimen); /* nền đặc để đường đi bên dưới không làm sai màu */
 }
 
-.floor .heat-thin {
-    fill: none;
+.floor .heat-spot {
+    fill: var(--heat);
     stroke: var(--heat);
-    stroke-opacity: 0.5;
-    stroke-dasharray: 3 3;
-    vector-effect: non-scaling-stroke;
+}
+
+.floor .heat text {
+    fill: var(--ink);
+    stroke: var(--specimen);
+    paint-order: stroke;
+    font-family: var(--font-ui);
+    font-weight: 700;
+    text-anchor: middle;
 }
 
 .layers,
@@ -966,10 +972,4 @@ body:has(.dash) :is(.page, .site-header-inner, .site-footer-inner) {
     border: 1px solid var(--rule);
     border-radius: var(--radius);
     background: linear-gradient(to right, color-mix(in srgb, var(--heat) 12%, transparent), color-mix(in srgb, var(--heat) 90%, transparent));
-}
-
-.heat-key.thin {
-    width: 1.1rem;
-    height: 1.1rem;
-    border: 1px dashed var(--heat);
 }

@@ -140,7 +140,7 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-} # khóa Anthropic cho chatbot; để trống thì /api/v1/chat trả 503
       LLM_MODEL: ${LLM_MODEL:-claude-haiku-5-5}
     volumes:
-      - ./maps:/maps:ro # bản đồ robot: <map_id>.png + <map_id>.yaml
+      - ./maps:/maps:ro # bản đồ robot: <map_id>.png + <map_id>.yaml + <map_id>.waypoints.json
     ports:
       - "127.0.0.1:8000:8000" # CHỈ localhost, không mở ra LAN/Internet
     depends_on:
