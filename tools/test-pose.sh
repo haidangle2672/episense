@@ -35,6 +35,10 @@ docker exec $DB bash /docker-entrypoint-initdb.d/010_ingestor_role.sh >/dev/null
 echo "ok  migration 010 chạy lại được"
 check "role ingestor không đọc, sửa, xóa được số đo hay user" "SELECT has_table_privilege('ingestor','telemetry','SELECT, UPDATE, DELETE'), has_table_privilege('ingestor','robot_pose','SELECT, UPDATE, DELETE'), has_table_privilege('ingestor','app_users','SELECT, INSERT, UPDATE, DELETE'), has_table_privilege('ingestor','device_status','DELETE')" "f|f|f|f"
 
+docker exec $DB psql -U episense -d episense -v ON_ERROR_STOP=1 -q -f /docker-entrypoint-initdb.d/011_robot_detection.sql >/dev/null 2>&1
+echo "ok  migration 011 chạy lại được"
+check "ingestor chỉ ghi, api_ro chỉ đọc robot_detection" "SELECT has_table_privilege('ingestor','robot_detection','INSERT'), has_table_privilege('ingestor','robot_detection','SELECT, UPDATE, DELETE'), has_table_privilege('api_ro','robot_detection','SELECT'), has_table_privilege('api_ro','robot_detection','INSERT, UPDATE, DELETE')" "t|f|t|f"
+
 docker build -q -t episense-ingestor-test ingestor >/dev/null
 docker run -d --rm --name $ING --network container:$MQ \
   -e MQTT_HOST=127.0.0.1 -e MQTT_USER=ingestor -e MQTT_PASS=t \
@@ -48,6 +52,9 @@ pub() { docker exec $MQ mosquitto_pub -h localhost -u "$1" -P t -t "iot/v1/home/
 # pose <ts> <run_id> <map_id> <x>
 pose() { printf '{"v":1,"ts":%s,"seq":1,"device_id":"robot-01","run_id":"%s","map_id":"%s","x":%s,"y":-0.45,"yaw":1.57}' "$@"; }
 
+# det <ts> <count> <conf_max> <window_s> <model>
+det() { printf '{"v":1,"ts":%s,"seq":1,"device_id":"robot-01","run_id":"d1","map_id":"home-f1","x":1.2,"y":-0.4,"yaw":1.57,"count":%s,"conf_max":%s,"frames":24,"window_s":%s,"model":"%s"}' "$@"; }
+
 pub robot-01-ros pose "$(pose "$now.4" good home-f1 1.23)"
 pub robot-01-ros pose "$(pose "$now.4" good home-f1 1.23)"          # gửi trùng (QoS1)
 pub robot-01-ros pose "$(pose 12.5 simclock home-f1 1)"             # giờ mô phỏng Gazebo
@@ -58,12 +65,21 @@ pub robot-01-ros telemetry '{"v":2,"ts":'"$now"',"temp_c":99}'      # máy ROS k
 pub robot-01     telemetry '{"v":2,"ts":'"$now"',"temp_c":28.5,"hum_pct":60}'
 pub robot-01     status '{"state":"online"}'
 pub robot-01     status '{"state":"offline"}'                        # lần hai đi nhánh UPDATE của upsert
+pub robot-01-ros detection "$(det "$now.1" 2 0.81 5.0 m1)"
+pub robot-01-ros detection "$(det "$now.1" 2 0.81 5.0 m1)"          # gửi trùng (QoS1)
+pub robot-01-ros detection "$(det "$now.2" 0 null 5.0 m1)"          # cửa sổ không thấy muỗi vẫn phải lưu
+pub robot-01-ros detection "$(det "$now.3" 101 0.5 5.0 m1)"         # count quá lớn
+pub robot-01-ros detection "$(det "$now.4" 1 0.5 0 m1)"             # window_s = 0
+pub robot-01-ros detection "$(det "$now.5" 1 0.5 5.0 ../m)"        # model xấu
+pub robot-01-ros detection "$(det 12.5 1 0.5 5.0 m1)"               # giờ mô phỏng Gazebo
+pub robot-01     detection "$(det "$now.6" 1 0.5 5.0 m1)"           # ESP32 không được gửi detection
 sleep 3
 
 check "chỉ một điểm hợp lệ được lưu" "SELECT string_agg(run_id || ':' || map_id, ',') FROM robot_pose" "good:home-f1"
 check "trạng thái được thêm rồi cập nhật" "SELECT state FROM device_status WHERE device_id = 'robot-01'" "offline"
 check "giữ phần thập phân của ts" "SELECT (extract(epoch FROM time) - $now)::numeric(3,1) FROM robot_pose" "0.4"
 check "telemetry của ESP32 vẫn vào, của máy ROS bị chặn" "SELECT count(*), max(temp_c) FROM telemetry" "1|28.5"
+check "chỉ hai bản tin detection hợp lệ được lưu, count 0 vẫn có" "SELECT string_agg(count::text || ':' || coalesce(conf_max::text, 'null'), ',' ORDER BY time) FROM robot_detection" "2:0.81,0:null"
 
 echo "--- 3.8b: API bản đồ và lượt tuần tra"
 docker build -q -t episense-api-test api >/dev/null
@@ -98,8 +114,10 @@ docker exec -i $API python - < api/test_sql.py
 
 echo "--- ingestor khi thiếu bảng"
 sql "DROP TABLE robot_pose"
+sql "DROP TABLE robot_detection"   # hypertable: mỗi lệnh chỉ xóa một bảng
 telemetry_before=$(sql "SELECT count(*) FROM telemetry")
 pub robot-01-ros pose "$(pose "$now.8" nodb home-f1 1)"
+pub robot-01-ros detection "$(det "$now.8" 1 0.5 5.0 m1)"
 pub robot-01     telemetry '{"v":2,"ts":'"$((now + 1))"',"temp_c":28.5,"hum_pct":60}'
 sleep 3
 check "thiếu bảng không làm sập ingestor" "SELECT count(*) FROM telemetry" "$((telemetry_before + 1))"

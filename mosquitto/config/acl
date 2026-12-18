@@ -12,12 +12,14 @@ topic read $SYS/broker/uptime
 # ---- Máy tính ROS trên robot: gửi vị trí, tài khoản riêng với ESP32 của robot ----
 user robot-01-ros
 topic write iot/v1/home/robot-01/pose
+topic write iot/v1/home/robot-01/detection
 
 # ---- Backend ----
 user ingestor
 topic read iot/v1/+/+/telemetry
 topic read iot/v1/+/+/status
 topic read iot/v1/+/+/pose
+topic read iot/v1/+/+/detection
 
 user alerter
 topic read  iot/v1/+/+/telemetry

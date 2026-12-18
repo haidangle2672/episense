@@ -26,7 +26,7 @@ DB_KW = dict(
 )
 
 # iot/v1/{site}/{device_id}/{telemetry|status|pose}
-TOPIC_RE = re.compile(r"^iot/v1/([\w-]+)/([\w-]+)/(telemetry|status|pose)$")
+TOPIC_RE = re.compile(r"^iot/v1/([\w-]+)/([\w-]+)/(telemetry|status|pose|detection)$")
 # run_id, map_id; map_id còn dùng làm tên file bản đồ nên cấm dấu chấm và gạch chéo
 ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 
@@ -144,9 +144,8 @@ def ident(data, key):
     return v
 
 
-def handle_pose(site, device_id, data):
-    if data.get("v") != 1:
-        raise ValueError(f"unsupported payload version: {data.get('v')}")
+def pose_fields(data):
+    """Phần chung của pose và detection: giờ, lượt, bản đồ, vị trí robot. ValueError nếu sai."""
     ts = num(data, "ts", 0, 4102444800, required=True)
     # Cho phép đến muộn (robot gửi bù sau khi mất Wi-Fi); giờ mô phỏng Gazebo (từ 0) bị loại ở đây
     if abs(ts - time.time()) > 86400:
@@ -156,6 +155,13 @@ def handle_pose(site, device_id, data):
     y = num(data, "y", -10000, 10000, required=True)
     yaw = num(data, "yaw", -6.3, 6.3, required=True)
     seq = num(data, "seq", 0, 2**63 - 1, as_int=True)
+    return ts, run_id, map_id, x, y, yaw, seq
+
+
+def handle_pose(site, device_id, data):
+    if data.get("v") != 1:
+        raise ValueError(f"unsupported payload version: {data.get('v')}")
+    ts, run_id, map_id, x, y, yaw, seq = pose_fields(data)
 
     if (device_id, run_id) not in _seen:
         _seen.add((device_id, run_id))
@@ -171,7 +177,36 @@ def handle_pose(site, device_id, data):
         log.error("DROPPED pose from %s (DB unavailable)", device_id)
 
 
-HANDLERS = {"telemetry": handle_telemetry, "status": handle_status, "pose": handle_pose}
+def handle_detection(site, device_id, data):
+    if data.get("v") != 1:
+        raise ValueError(f"unsupported payload version: {data.get('v')}")
+    ts, run_id, map_id, x, y, yaw, seq = pose_fields(data)
+    count = num(data, "count", 0, 100, as_int=True, required=True)
+    conf_max = num(data, "conf_max", 0, 1)   # null khi count = 0
+    frames = num(data, "frames", 1, 10000, as_int=True, required=True)
+    window_s = num(data, "window_s", 0, 600, required=True)
+    if window_s <= 0:
+        raise ValueError("window_s must be > 0")
+    model = ident(data, "model")
+
+    if (device_id, run_id, "detection") not in _seen:
+        _seen.add((device_id, run_id, "detection"))
+        log.info("detection from %s: run %s, map %s, model %s", device_id, run_id, map_id, model)
+
+    ok = db.execute(
+        """INSERT INTO robot_detection
+               (time, site, device_id, run_id, map_id, x, y, yaw, seq, count, conf_max, frames, window_s, model)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+           ON CONFLICT DO NOTHING""",
+        (datetime.fromtimestamp(ts, tz=timezone.utc), site, device_id, run_id, map_id, x, y, yaw, seq,
+         count, conf_max, frames, window_s, model),
+    )
+    if not ok:
+        log.error("DROPPED detection from %s (DB unavailable)", device_id)
+
+
+HANDLERS = {"telemetry": handle_telemetry, "status": handle_status, "pose": handle_pose,
+            "detection": handle_detection}
 
 
 def on_connect(client, userdata, flags, reason_code, properties):

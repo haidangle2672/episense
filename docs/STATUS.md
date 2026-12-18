@@ -7,7 +7,7 @@
 - Production: server mới (Debian 13, user `danglh`, `~/episense`), IP tĩnh. https://episense.io.vn, grafana.episense.io.vn và `/api` hoạt động.
 - Cổng **8883** đã mở từ Internet; ESP32 kết nối được tới MQTT broker (TLS).
 - Services: mosquitto, db, ingestor, grafana, alerter2, api, caddy. (`alerter` cũ đã gỡ ở 3.9a.)
-- DB migration đã áp dụng đến `009` (005 air quality + devices, 006 alert_rules + air_alert_events, 007 health alerts, 008 quản lý user, 009 vị trí robot); `010` (role `ingestor`, 2026-12-14).
+- DB migration đã áp dụng đến `009` (005 air quality + devices, 006 alert_rules + air_alert_events, 007 health alerts, 008 quản lý user, 009 vị trí robot); `010` (role `ingestor`, 2026-12-14); `011` (bảng `robot_detection`) **chưa áp dụng trên server**.
 - Thiết bị: `node-01..03` (Phòng 1–3, gửi 15 s), `robot-01` (gửi 2 s), payload v2.
 
 ## Đã xong và đã test đạt
@@ -21,7 +21,11 @@
 - Bước tiếp theo là **3.5**.
 
 ## Bước đang làm
-Chưa có: 3.9 đã xong, chờ chọn việc tiếp theo.
+**3.10 — topic `detection` (số muỗi kèm vị trí robot), phía server** — XONG trong repo (2026-12-18), **chờ deploy server**. Nguồn: `docs/2026-12-18_detection.md` (đề xuất của phía robot, đã duyệt).
+- Đã làm: ACL (`robot-01-ros` ghi `iot/v1/home/robot-01/detection`, `ingestor` đọc `detection`), migration `db/init/011_robot_detection.sql` (hypertable `robot_detection`, retention 90 ngày; `ingestor` chỉ INSERT, `api_ro`/`grafana_ro` SELECT), `ingestor` nhận và kiểm tin `detection` (dùng chung phần kiểm của `pose`), mục 4.5 trong `docs/MQTT_CONTRACT.md`, kịch bản `detection` trong `tools/test-pose.sh` (đạt).
+- Trả lời hai câu hỏi của phía robot (giả định, chờ bạn xác nhận): không cần ảnh trong MQTT; `window_s` = 5 s tạm chấp nhận, đổi được mà không sửa server (`window_s` nằm trong từng tin).
+- Chưa làm: heatmap (API và tab web). Thứ tự deploy: `git pull`, `docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' < db/init/011_robot_detection.sql`, `docker compose kill -s HUP mosquitto` (nạp lại ACL), `docker compose up -d --build ingestor`; sau đó phía robot mới bật `detection:=true`.
+- `restore-db.sh`/`restore-test.sh` chưa đếm `robot_detection` (bản sao lưu cũ chưa có bảng này nên sẽ lỗi nếu đếm); thêm sau khi có bản sao lưu mới.
 
 **3.9 — rà soát toàn hệ thống** — XONG (2026-12-14).
 - 3.9a XONG, đã deploy (2026-12-14): gỡ service và thư mục `alerter/`, `GET /api/v1/alerts`, sự kiện SSE `alert`, và các biến `T_HIGH`/`T_LOW`/`CONFIRM_N`/`COOLDOWN_S`/`ACK_TIMEOUT_S`/`MAX_RETRIES` (alerter2 không đọc). Giữ: tài khoản MQTT và DB role `alerter` cùng `ALERTER_DB_PASSWORD`/`MQTT_ALERT_*` (alerter2 dùng), ACL, bảng `alert_events` (lịch sử).

@@ -42,7 +42,7 @@ api --HTTPS :443 (đi ra ngoài)--> API của Anthropic (chatbot)
 | `firmware/airnode/` | Firmware đang dùng: ESP32-C3 Super Mini + ENS160/AHT21 (I2C SDA=GPIO8, SCL=GPIO9, 3.3 V, ENS160 @0x52) |
 | `firmware/esp32_telemetry/` | Firmware CŨ: ESP32-S3 + DHT22 (dev01) — chỉ tham khảo |
 | `mosquitto/` | `config/mosquitto.conf`, `acl`, `passwd` (bí mật), `certs/`; `config` mount `:ro` trong broker |
-| `ingestor/` | Subscribe telemetry/status/pose → ghi DB |
+| `ingestor/` | Subscribe telemetry/status/pose/detection → ghi DB |
 | `alerter2/` | Service cảnh báo (luật AQI/TVOC/eCO2, health thiết bị offline/sensor lỗi), có test `test_*.py` |
 | `api/` | FastAPI: login cookie-session (argon2id) + CSRF + role; số đo, cảnh báo, robot, SSE `/api/v1/stream`, quản trị user/luật, chatbot; test `test_*.py` |
 | `db/init/` | SQL khởi tạo theo thứ tự `001_…` → `010_…`; thêm file mới, KHÔNG sửa file đã chạy trên server |
@@ -56,13 +56,13 @@ api --HTTPS :443 (đi ra ngoài)--> API của Anthropic (chatbot)
 | `Document/` | Ghi chú, sơ đồ, `Tutorial.md` (lệnh hay dùng) |
 
 ## Quy ước kỹ thuật bắt buộc
-- **Topic MQTT**: `iot/v1/{site}/{device_id}/telemetry|status|pose|cmd|ack`. site = `home`. Device id: `node-01..node-03` (tên hiển thị Phòng 1–3), `robot-01`.
-- **Payload** JSON có `v` (version), timestamp, `device_id`, `seq`. Status dùng LWT retained. Telemetry QoS0; pose QoS1 không retain, gửi bằng tài khoản riêng `robot-01-ros`; cmd QoS1 có `cmd_id`, `ttl`, phải có ACK + timeout + retry (hiện chưa có thành phần nào gửi `cmd`).
+- **Topic MQTT**: `iot/v1/{site}/{device_id}/telemetry|status|pose|detection|cmd|ack` (chi tiết: `docs/MQTT_CONTRACT.md`). site = `home`. Device id: `node-01..node-03` (tên hiển thị Phòng 1–3), `robot-01`.
+- **Payload** JSON có `v` (version), timestamp, `device_id`, `seq`. Status dùng LWT retained. Telemetry QoS0; pose và detection (số muỗi kèm vị trí) QoS1 không retain, gửi bằng tài khoản riêng `robot-01-ros`; cmd QoS1 có `cmd_id`, `ttl`, phải có ACK + timeout + retry (hiện chưa có thành phần nào gửi `cmd`).
 - **Cảnh báo** luôn có hysteresis, debounce/confirm, cooldown. Mức 4 (Chú ý) trở lên gửi Telegram.
 - **Roles web**: admin, operator, viewer (thiết kế mở rộng được); deny-by-default.
 - **Docker trước**: mọi service trong `docker-compose.yml`, ghim version image, có healthcheck, volume cho dữ liệu, network `episense-net`. DB không publish cổng; api/grafana chỉ bind `127.0.0.1`.
 - **Firmware**: Arduino IDE trên Windows, non-blocking (`millis()`, không `delay()` dài), tự reconnect Wi-Fi/MQTT, NTP, pin CA (`ca_cert.h`), tiết kiệm RAM/flash. Luôn ghi rõ board, port, thư viện cần cài.
-- **DB**: TimescaleDB hypertable `telemetry` và `robot_pose`, retention raw 90 ngày; mỗi service một DB role tối thiểu quyền: `alerter` (alerter2), `api_ro` + `api_rw` (api; `api_rw` chỉ cho thao tác ghi), `ingestor` (chỉ ghi số đo), `grafana_ro`. `POSTGRES_USER` chỉ dùng cho migration và backup.
+- **DB**: TimescaleDB hypertable `telemetry`, `robot_pose` và `robot_detection`, retention raw 90 ngày; mỗi service một DB role tối thiểu quyền: `alerter` (alerter2), `api_ro` + `api_rw` (api; `api_rw` chỉ cho thao tác ghi), `ingestor` (chỉ ghi số đo), `grafana_ro`. `POSTGRES_USER` chỉ dùng cho migration và backup.
 - **Chatbot**: chỉ tool read-only có giới hạn (`api/app/chat_tools.py`); không cho model chạy lệnh hay đọc secret.
 
 ## Bí mật — KHÔNG đọc, KHÔNG in ra, KHÔNG commit

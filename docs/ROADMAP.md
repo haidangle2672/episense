@@ -37,6 +37,7 @@ Các bước:
 - 3.7 giao diện tab quản trị: tab Người dùng (chỉ admin thấy), tab Luật cảnh báo (admin, operator) — XONG, đã chạy trên server
 - 3.8 robot `robot-01`: pose, patrol runs, bản đồ ROS (PNG + YAML) — XONG (đặc tả ở mục dưới; chưa thử với ESP32 trên robot)
 - 3.9 tích hợp và rà soát toàn hệ thống — **làm SAU CÙNG** (duyệt 2026-12-09, gồm 3.9a–e: gỡ `alerter` cũ + `/api/v1/alerts` (3.9a XONG 2026-12-14); HSTS và thu hồi phiên khi đăng xuất (3.9b XONG 2026-12-14); mount `mosquitto/config` `:ro` (3.9c XONG 2026-12-14); rà `robot-01` với `alerter2`/backup, dọn `sim-01`, `.gitignore` `firmware/airnode/` (3.9d XONG 2026-12-14); cập nhật `CLAUDE.md` (3.9e XONG 2026-12-14) + ADR (tùy chọn, chưa viết))
+- 3.10 topic `detection` (số muỗi kèm vị trí robot) phía server: ACL, migration `011_robot_detection.sql`, `ingestor`, hợp đồng mục 4.5 — XONG trong repo 2026-12-18, chờ deploy; heatmap (API + web) chưa làm
 - 3.9f role DB riêng cho `ingestor` (migration `010_ingestor_role.sh`): `INSERT` vào `telemetry`, `robot_pose`; `SELECT, INSERT, UPDATE` trên `device_status` — XONG và đã deploy 2026-12-14
 Thứ tự đã đổi (2026-12-09): làm **2.6 chatbot** ngay sau 3.8, rồi 3.9 rà soát một lần cho cả hệ thống, 2.7 monitoring/CI-CD/test sau cùng.
 
